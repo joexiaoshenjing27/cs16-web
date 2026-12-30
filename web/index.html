@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS 1.6 Web — Cloudflare 联机版</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">1.6</span>
+        <div>
+          <h1>Counter-Strike 1.6 Web</h1>
+          <p class="subtitle">Xash3D FWGS WebAssembly · Cloudflare Durable Objects 联机</p>
+        </div>
+      </div>
+      <div class="status-group">
+        <span id="relay-badge" class="pill pill-muted">未连接中继</span>
+        <span id="ping-badge" class="pill pill-muted">-- ms</span>
+        <button id="btn-copy-invite" class="btn btn-ghost btn-sm" title="复制带房间号的联机链接">复制邀请链接</button>
+      </div>
+    </header>
+
+    <main id="lobby" class="lobby-grid">
+      <!-- Card 1: Assets -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>1. 游戏资源 (valve / cstrike)</h2>
+          <span id="asset-badge" class="pill pill-warn">未加载</span>
+        </div>
+        <p class="hint">
+          GitHub Pages 不托管版权游戏文件。首次游玩请选择你的 <code>valve.zip</code>（或包含 <code>valve</code> 与 <code>cstrike</code> 的目录），会自动缓存到浏览器本地。
+        </p>
+
+        <div id="drop-zone" class="drop-zone">
+          <div class="drop-icon">📦</div>
+          <div class="drop-title">拖入 <code>valve.zip</code> 到这里</div>
+          <div class="drop-sub">或点击下方按钮选择文件 / 文件夹</div>
+          <div class="drop-actions">
+            <label class="btn btn-secondary btn-sm">
+              选择 valve.zip
+              <input id="input-zip" type="file" accept=".zip" hidden />
+            </label>
+            <label class="btn btn-secondary btn-sm">
+              选择游戏目录
+              <input id="input-dir" type="file" webkitdirectory directory multiple hidden />
+            </label>
+            <button id="btn-clear-cache" class="btn btn-ghost btn-sm" hidden>清除缓存</button>
+          </div>
+        </div>
+
+        <div class="progress-wrap" id="asset-progress-wrap" hidden>
+          <div class="progress-bar"><div id="asset-progress-bar" class="progress-fill"></div></div>
+          <div id="asset-progress-text" class="progress-text">准备中...</div>
+        </div>
+
+        <details class="advanced">
+          <summary>高级：从远程 URL 加载 valve.zip（如 Cloudflare R2）</summary>
+          <div class="row-gap">
+            <input id="input-assets-url" type="url" placeholder="https://your-r2-domain/valve.zip" />
+            <button id="btn-load-url" class="btn btn-secondary btn-sm">下载加载</button>
+          </div>
+        </details>
+      </section>
+
+      <!-- Card 2: Multiplayer Lobby -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>2. 联机大厅 (Cloudflare)</h2>
+          <span id="room-players-badge" class="pill pill-muted">0 人在线</span>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>玩家昵称</span>
+            <input id="input-name" type="text" maxlength="24" placeholder="Player" />
+          </label>
+          <label class="field">
+            <span>房间号 (Room ID)</span>
+            <input id="input-room" type="text" maxlength="32" placeholder="dust2" />
+          </label>
+          <label class="field">
+            <span>地图 (房主建房时生效)</span>
+            <select id="select-map">
+              <option value="de_dust2">de_dust2</option>
+              <option value="de_inferno">de_inferno</option>
+              <option value="de_nuke">de_nuke</option>
+              <option value="de_aztec">de_aztec</option>
+              <option value="de_train">de_train</option>
+              <option value="cs_italy">cs_italy</option>
+              <option value="cs_assault">cs_assault</option>
+              <option value="cs_office">cs_office</option>
+              <option value="de_cbble">de_cbble</option>
+              <option value="de_dust">de_dust</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>渲染器</span>
+            <select id="select-renderer">
+              <option value="gles3compat">WebGL2 (推荐)</option>
+              <option value="soft">软件渲染 (兼容)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="btn-host" class="btn btn-primary" disabled>创建联机房间 (Host)</button>
+          <button id="btn-join" class="btn btn-accent" disabled>加入联机房间 (Join)</button>
+          <button id="btn-solo" class="btn btn-secondary" disabled>单人 / 本地游戏</button>
+        </div>
+
+        <div class="room-box">
+          <div class="room-box-head">
+            <span>房间成员</span>
+            <button id="btn-refresh-room" class="btn btn-ghost btn-xs">刷新</button>
+          </div>
+          <ul id="room-players-list" class="player-list">
+            <li class="empty">点击“刷新”或加入房间查看在线玩家</li>
+          </ul>
+        </div>
+
+        <details class="advanced">
+          <summary>高级：Cloudflare Relay 地址</summary>
+          <div class="field">
+            <input id="input-relay" type="text" value="wss://cs16-relay.joexiaoshenjing.workers.dev/ws" />
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <!-- Game Stage -->
+    <section id="stage" class="stage" hidden>
+      <div class="stage-bar">
+        <div class="stage-info">
+          <span id="stage-mode" class="pill pill-accent">游戏中</span>
+          <span id="stage-ip" class="pill pill-muted">10.0.0.1</span>
+          <span id="stage-ping" class="pill pill-muted">-- ms</span>
+        </div>
+        <div class="stage-controls">
+          <form id="console-form" class="console-form">
+            <input id="console-input" type="text" placeholder="控制台指令，例如: changelevel de_inferno / bot_add" />
+            <button type="submit" class="btn btn-secondary btn-xs">执行</button>
+          </form>
+          <button id="btn-stage-invite" class="btn btn-ghost btn-xs">复制邀请</button>
+          <button id="btn-toggle-log" class="btn btn-ghost btn-xs">日志</button>
+          <button id="btn-fullscreen" class="btn btn-secondary btn-xs">全屏</button>
+          <button id="btn-quit" class="btn btn-danger btn-xs">退出</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas" width="1280" height="720" tabindex="0"></canvas>
+        <div id="loading-overlay" class="loading-overlay" hidden>
+          <div class="spinner"></div>
+          <div id="loading-text">正在启动 Xash3D 引擎...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Log -->
+    <section id="log-panel" class="log-panel">
+      <div class="log-head">
+        <span>引擎 / 联机日志</span>
+        <button id="btn-clear-log" class="btn btn-ghost btn-xs">清空</button>
+      </div>
+      <pre id="log-output" class="log-output"></pre>
+    </section>
+  </div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

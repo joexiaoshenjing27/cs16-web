@@ -1,0 +1,19 @@
+# Game installer & extracted copyrighted Valve assets (DO NOT commit)
+cs_16_clean_eng.exe
+*.exe
+extracted/
+valve.zip
+_tmp_inspect/
+
+# Dependencies & build output
+node_modules/
+web/node_modules/
+web/dist/
+relay/node_modules/
+relay/dist/
+relay/.wrangler/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
