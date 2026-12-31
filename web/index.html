@@ -3,147 +3,318 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CS 1.6 Web — Cloudflare 联机版</title>
+  <title>CS 1.6 Web — CS2 风格联机版</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
   <div id="app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-badge">1.6</span>
-        <div>
-          <h1>Counter-Strike 1.6 Web <small style="font-size:0.65em;color:var(--muted);font-weight:500;">v1.4</small></h1>
-          <p class="subtitle" data-i18n="subtitle">Xash3D FWGS WebAssembly · Cloudflare Durable Objects 联机</p>
-        </div>
+    <!-- CS2-Style Top Navigation Bar -->
+    <header id="topbar" class="cs2-nav">
+      <div class="nav-left">
+        <span class="cs2-logo">CS 1.6</span>
+        <span class="ver-tag">v2.0</span>
       </div>
-      <div class="status-group">
-        <select id="select-lang" class="lang-select" title="Language / 语言">
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="play" data-i18n="nav_play">开始游戏</button>
+        <button class="nav-tab" data-tab="lobby" data-i18n="nav_lobby">联机大厅</button>
+        <button class="nav-tab" data-tab="settings" data-i18n="nav_settings">设置</button>
+        <button class="nav-tab" data-tab="assets" data-i18n="nav_assets">游戏资源</button>
+      </nav>
+
+      <div class="nav-right">
+        <select id="select-lang" class="pill-select" title="Language / 语言">
           <option value="zh">简体中文</option>
           <option value="en">English</option>
         </select>
-        <span id="relay-badge" class="pill pill-muted" data-i18n="relay_disconnected">未连接中继</span>
+        <span id="asset-badge" class="pill pill-warn" data-i18n="asset_unloaded">未加载资源</span>
+        <span id="relay-badge" class="pill pill-muted" data-i18n="relay_disconnected">中继检测中</span>
         <span id="ping-badge" class="pill pill-muted">-- ms</span>
-        <button id="btn-copy-invite" class="btn btn-ghost btn-sm" data-i18n="copy_invite" title="复制带房间号的联机链接">复制邀请链接</button>
       </div>
     </header>
 
-    <main id="lobby" class="lobby-grid">
-      <!-- Card 1: Assets -->
-      <section class="panel">
-        <div class="panel-head">
-          <h2 data-i18n="asset_title">1. 游戏资源 (valve / cstrike)</h2>
-          <span id="asset-badge" class="pill pill-warn" data-i18n="asset_unloaded">未加载</span>
-        </div>
-        <p class="hint" data-i18n="asset_hint">
-          GitHub Pages 不托管版权游戏文件。首次游玩请选择你的 valve.zip（或包含 valve 与 cstrike 的目录），会自动缓存到浏览器本地。
-        </p>
-
-        <div id="drop-zone" class="drop-zone">
-          <div class="drop-icon">📦</div>
-          <div class="drop-title" data-i18n="drop_title">拖入 valve.zip 到这里</div>
-          <div class="drop-sub" data-i18n="drop_sub">或点击下方按钮选择文件 / 文件夹</div>
-          <div class="drop-actions">
-            <label class="btn btn-secondary btn-sm">
-              <span data-i18n="pick_zip">选择 valve.zip</span>
-              <input id="input-zip" type="file" accept=".zip" hidden />
-            </label>
-            <label class="btn btn-secondary btn-sm">
-              <span data-i18n="pick_dir">选择游戏目录</span>
-              <input id="input-dir" type="file" webkitdirectory directory multiple hidden />
-            </label>
-            <button id="btn-clear-cache" class="btn btn-ghost btn-sm" data-i18n="clear_cache" hidden>清除缓存</button>
+    <!-- Main CS2 Shell -->
+    <main id="lobby" class="cs2-shell">
+      <!-- Compact Asset Prompt Banner (shown only when assets are not loaded yet) -->
+      <div id="asset-banner" class="asset-banner">
+        <div class="asset-banner-left">
+          <span class="banner-dot"></span>
+          <div>
+            <strong data-i18n="banner_need_assets">首次游玩请先载入你的 valve.zip（或含 valve / cstrike 的目录）</strong>
+            <div class="banner-sub" data-i18n="banner_sub">仅在本地浏览器解压并缓存，不会上传到服务器；下次打开自动秒进。</div>
           </div>
         </div>
+        <div class="asset-banner-actions">
+          <label class="btn btn-primary btn-sm">
+            <span data-i18n="pick_zip">选择 valve.zip</span>
+            <input id="banner-input-zip" type="file" accept=".zip" hidden />
+          </label>
+          <label class="btn btn-secondary btn-sm">
+            <span data-i18n="pick_dir">选择游戏目录</span>
+            <input id="banner-input-dir" type="file" webkitdirectory directory multiple hidden />
+          </label>
+        </div>
+      </div>
 
-        <div class="progress-wrap" id="asset-progress-wrap" hidden>
-          <div class="progress-bar"><div id="asset-progress-bar" class="progress-fill"></div></div>
-          <div id="asset-progress-text" class="progress-text">准备中...</div>
+      <div class="progress-wrap shell-progress" id="asset-progress-wrap" hidden>
+        <div class="progress-bar"><div id="asset-progress-bar" class="progress-fill"></div></div>
+        <div id="asset-progress-text" class="progress-text">准备中...</div>
+      </div>
+
+      <!-- TAB 1: PLAY (CS2 Matchmaking / Practice Flow) -->
+      <section id="tab-play" class="tab-view active">
+        <div class="mode-bar">
+          <button class="mode-pill active" data-mode="solo" data-i18n="mode_practice">离线练习 (单人 + Bot)</button>
+          <button class="mode-pill" data-mode="host" data-i18n="mode_host_tab">创建联机房 (Cloudflare)</button>
+          <button class="mode-pill" data-mode="join" data-i18n="mode_join_tab">加入好友房间</button>
         </div>
 
-        <details class="advanced">
-          <summary>高级：从远程 URL 加载 valve.zip（如 Cloudflare R2）</summary>
-          <div class="row-gap">
-            <input id="input-assets-url" type="url" placeholder="https://your-r2-domain/valve.zip" />
-            <button id="btn-load-url" class="btn btn-secondary btn-sm">下载加载</button>
+        <div class="play-layout">
+          <!-- Left: Visual Map Grid (CS2 Style) -->
+          <div class="play-main">
+            <div class="section-header">
+              <h2 data-i18n="select_map">选择地图</h2>
+              <span id="selected-map-label" class="selected-map-chip">de_dust2 · 炙热沙城 II</span>
+            </div>
+            <div id="map-grid" class="map-grid">
+              <button class="map-card active" data-map="de_dust2" data-theme="dust">
+                <span class="map-tag">爆破</span>
+                <span class="map-title">炙热沙城 II</span>
+                <span class="map-code">de_dust2</span>
+              </button>
+              <button class="map-card" data-map="de_inferno" data-theme="inferno">
+                <span class="map-tag">爆破</span>
+                <span class="map-title">炼狱小镇</span>
+                <span class="map-code">de_inferno</span>
+              </button>
+              <button class="map-card" data-map="de_nuke" data-theme="nuke">
+                <span class="map-tag">爆破</span>
+                <span class="map-title">核子危机</span>
+                <span class="map-code">de_nuke</span>
+              </button>
+              <button class="map-card" data-map="de_aztec" data-theme="aztec">
+                <span class="map-tag">爆破</span>
+                <span class="map-title">阿兹特克</span>
+                <span class="map-code">de_aztec</span>
+              </button>
+              <button class="map-card" data-map="de_train" data-theme="train">
+                <span class="map-tag">爆破</span>
+                <span class="map-title">列车停放站</span>
+                <span class="map-code">de_train</span>
+              </button>
+              <button class="map-card" data-map="cs_italy" data-theme="italy">
+                <span class="map-tag">人质</span>
+                <span class="map-title">意大利小镇</span>
+                <span class="map-code">cs_italy</span>
+              </button>
+              <button class="map-card" data-map="cs_assault" data-theme="assault">
+                <span class="map-tag">人质</span>
+                <span class="map-title">仓库突击</span>
+                <span class="map-code">cs_assault</span>
+              </button>
+              <button class="map-card" data-map="cs_office" data-theme="office">
+                <span class="map-tag">人质</span>
+                <span class="map-title">办公室</span>
+                <span class="map-code">cs_office</span>
+              </button>
+              <button class="map-card" data-map="de_cbble" data-theme="cbble">
+                <span class="map-tag">爆破</span>
+                <span class="map-title">古堡激战</span>
+                <span class="map-code">de_cbble</span>
+              </button>
+              <button class="map-card" data-map="de_dust" data-theme="dust1">
+                <span class="map-tag">爆破</span>
+                <span class="map-title">炙热沙城 I</span>
+                <span class="map-code">de_dust</span>
+              </button>
+            </div>
           </div>
-        </details>
+
+          <!-- Right: Match Config & GO Button -->
+          <aside class="play-sidebar">
+            <div class="sidebar-card">
+              <h3 data-i18n="match_config">比赛配置</h3>
+
+              <label class="field">
+                <span data-i18n="player_name">玩家昵称</span>
+                <input id="input-name" type="text" maxlength="24" placeholder="Player" />
+              </label>
+
+              <div id="room-config-group" hidden>
+                <label class="field">
+                  <span data-i18n="room_id">房间号 (Room ID)</span>
+                  <div class="row-gap">
+                    <input id="input-room" type="text" maxlength="32" placeholder="dust2" />
+                    <button id="btn-copy-invite" class="btn btn-secondary btn-sm" data-i18n="btn_invite_short">复制邀请</button>
+                  </div>
+                </label>
+              </div>
+
+              <div id="bot-config-group">
+                <div class="form-row-2">
+                  <label class="field">
+                    <span data-i18n="bot_count">Bot 数量</span>
+                    <select id="select-bot-count">
+                      <option value="0">0 (无 Bot)</option>
+                      <option value="4">4 个 Bot</option>
+                      <option value="6" selected>6 个 Bot</option>
+                      <option value="8">8 个 Bot</option>
+                      <option value="10">10 个 Bot (5v5)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span data-i18n="bot_diff">Bot 难度</span>
+                    <select id="select-bot-diff">
+                      <option value="0">简单</option>
+                      <option value="1" selected>普通</option>
+                      <option value="2">困难</option>
+                      <option value="3">专家</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div class="cs2-tips">
+                <div class="tip-row"><span>滚轮 / 1-5 / Q</span><strong data-i18n="tip_fastswitch">直接切枪 (免左键)</strong></div>
+                <div class="tip-row"><span>B / M / G / E</span><strong data-i18n="tip_keys">买枪 / 选队 / 丢枪 / 拆包</strong></div>
+                <div class="tip-row"><span>ESC</span><strong data-i18n="tip_esc">中文菜单与实时设置</strong></div>
+              </div>
+
+              <button id="btn-go" class="btn-go" disabled>
+                <span id="btn-go-text" data-i18n="btn_go_solo">开始练习</span>
+              </button>
+            </div>
+          </aside>
+        </div>
       </section>
 
-      <!-- Card 2: Multiplayer Lobby -->
-      <section class="panel">
-        <div class="panel-head">
-          <h2 data-i18n="lobby_title">2. 联机大厅 (Cloudflare)</h2>
-          <span id="room-players-badge" class="pill pill-muted">0 人在线</span>
-        </div>
-
-        <div class="form-grid">
-          <label class="field">
-            <span data-i18n="player_name">玩家昵称</span>
-            <input id="input-name" type="text" maxlength="24" placeholder="Player" />
-          </label>
-          <label class="field">
-            <span data-i18n="room_id">房间号 (Room ID)</span>
-            <input id="input-room" type="text" maxlength="32" placeholder="dust2" />
-          </label>
-          <label class="field">
-            <span data-i18n="map_label">地图 (房主建房时生效)</span>
-            <select id="select-map">
-              <option value="de_dust2">de_dust2 (炙热沙城2)</option>
-              <option value="de_inferno">de_inferno (炼狱小镇)</option>
-              <option value="de_nuke">de_nuke (核子危机)</option>
-              <option value="de_aztec">de_aztec (阿兹特克)</option>
-              <option value="de_train">de_train (列车停放站)</option>
-              <option value="cs_italy">cs_italy (意大利小镇)</option>
-              <option value="cs_assault">cs_assault (仓库突击)</option>
-              <option value="cs_office">cs_office (办公室)</option>
-              <option value="de_cbble">de_cbble (古堡激战)</option>
-              <option value="de_dust">de_dust (炙热沙城)</option>
-            </select>
-          </label>
-          <label class="field">
-            <span data-i18n="renderer_label">渲染器</span>
-            <select id="select-renderer">
-              <option value="gles3compat" data-i18n="render_webgl2">WebGL2 (推荐)</option>
-              <option value="soft" data-i18n="render_soft">软件渲染 (兼容)</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="actions">
-          <button id="btn-host" class="btn btn-primary" data-i18n="btn_host" disabled>创建联机房间 (Host)</button>
-          <button id="btn-join" class="btn btn-accent" data-i18n="btn_join" disabled>加入联机房间 (Join)</button>
-          <button id="btn-solo" class="btn btn-secondary" data-i18n="btn_solo" disabled>单人 / 本地游戏</button>
-        </div>
-
-        <div class="room-box">
-          <div class="room-box-head">
-            <span>房间成员</span>
-            <button id="btn-refresh-room" class="btn btn-ghost btn-xs">刷新</button>
+      <!-- TAB 2: MULTIPLAYER LOBBY -->
+      <section id="tab-lobby" class="tab-view" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2 data-i18n="lobby_title">Cloudflare 联机房间</h2>
+            <div class="row-gap">
+              <span id="room-players-badge" class="pill pill-muted">0 人在线</span>
+              <button id="btn-refresh-room" class="btn btn-secondary btn-xs" data-i18n="refresh">刷新</button>
+            </div>
           </div>
-          <ul id="room-players-list" class="player-list">
-            <li class="empty">点击“刷新”或加入房间查看在线玩家</li>
-          </ul>
-        </div>
-
-        <details class="advanced">
-          <summary>高级：Cloudflare Relay 地址</summary>
-          <div class="field">
+          <p class="hint" data-i18n="lobby_hint">
+            基于 Cloudflare Durable Objects WebSocket 虚拟局域网中继。房主建房后把邀请链接发给好友，好友点开即可直接加入。
+          </p>
+          <div class="room-box">
+            <ul id="room-players-list" class="player-list">
+              <li class="empty" data-i18n="room_empty">点击“刷新”查看当前房间在线玩家</li>
+            </ul>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <span data-i18n="adv_relay">Cloudflare Relay 地址</span>
             <input id="input-relay" type="text" value="wss://cs16-relay.joexiaoshenjing.workers.dev/ws" />
           </div>
-        </details>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTINGS (CS2 Style Pre-game Settings) -->
+      <section id="tab-settings" class="tab-view" hidden>
+        <div class="panel-card settings-grid">
+          <div>
+            <h3 data-i18n="set_controls">操作与切枪（CS2 习惯）</h3>
+            <label class="toggle-row">
+              <input id="opt-fastswitch" type="checkbox" checked />
+              <div>
+                <strong data-i18n="opt_fastswitch_title">滚轮与数字键直接切枪 (hud_fastswitch 2)</strong>
+                <div class="hint-sm" data-i18n="opt_fastswitch_desc">滚动滚轮或按 1-5 立即切换武器，无需再点左键确认</div>
+              </div>
+            </label>
+            <label class="toggle-row">
+              <input id="opt-no-autoswitch" type="checkbox" checked />
+              <div>
+                <strong data-i18n="opt_autoswitch_title">捡起武器不自动切换 (_cl_autowepswitch 0)</strong>
+                <div class="hint-sm" data-i18n="opt_autoswitch_desc">与 CS2 默认一致，避免对枪时踩到地上的枪被打断</div>
+              </div>
+            </label>
+            <label class="field" style="margin-top:10px;">
+              <span><span data-i18n="esc_sens">鼠标灵敏度</span>: <strong id="opt-sens-val">2.5</strong></span>
+              <input id="opt-sens" type="range" min="0.5" max="10" step="0.1" value="2.5" />
+            </label>
+            <label class="field">
+              <span><span data-i18n="esc_vol">游戏音量</span>: <strong id="opt-vol-val">0.80</strong></span>
+              <input id="opt-vol" type="range" min="0" max="1" step="0.05" value="0.8" />
+            </label>
+          </div>
+
+          <div>
+            <h3 data-i18n="set_video">画面与显示</h3>
+            <label class="field">
+              <span data-i18n="renderer_label">渲染器</span>
+              <select id="select-renderer">
+                <option value="gles3compat" data-i18n="render_webgl2">WebGL2 (推荐)</option>
+                <option value="soft" data-i18n="render_soft">软件渲染 (兼容)</option>
+              </select>
+            </label>
+            <label class="field" style="margin-top:10px;">
+              <span data-i18n="scale_label">默认画面缩放</span>
+              <select id="opt-scale">
+                <option value="fit">自动适配视口</option>
+                <option value="85">85% 居中</option>
+                <option value="70">70% 小窗</option>
+                <option value="4:3">4:3 经典比例</option>
+              </select>
+            </label>
+            <div class="esc-toggles" style="margin-top:12px;">
+              <label><input id="opt-righthand" type="checkbox" checked /> <span data-i18n="esc_righthand">右手持枪</span></label>
+              <label><input id="opt-showfps" type="checkbox" checked /> <span data-i18n="esc_showfps">显示 FPS</span></label>
+              <label><input id="opt-dynxhair" type="checkbox" /> <span data-i18n="esc_dynxhair">动态准星</span></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ASSETS -->
+      <section id="tab-assets" class="tab-view" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2 data-i18n="asset_title">游戏资源管理 (valve / cstrike)</h2>
+            <button id="btn-clear-cache" class="btn btn-danger btn-xs" data-i18n="clear_cache" hidden>清除浏览器缓存</button>
+          </div>
+          <p class="hint" data-i18n="asset_hint">
+            GitHub Pages 不托管版权游戏文件。拖入或选择本地 valve.zip（或含 valve / cstrike 的游戏目录）即可自动缓存到本地浏览器。
+          </p>
+          <div id="drop-zone" class="drop-zone">
+            <div class="drop-icon">📦</div>
+            <div class="drop-title" data-i18n="drop_title">拖入 valve.zip 到这里</div>
+            <div class="drop-sub" data-i18n="drop_sub">或点击下方按钮选择文件 / 文件夹</div>
+            <div class="drop-actions">
+              <label class="btn btn-secondary btn-sm">
+                <span data-i18n="pick_zip">选择 valve.zip</span>
+                <input id="input-zip" type="file" accept=".zip" hidden />
+              </label>
+              <label class="btn btn-secondary btn-sm">
+                <span data-i18n="pick_dir">选择游戏目录</span>
+                <input id="input-dir" type="file" webkitdirectory directory multiple hidden />
+              </label>
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <span data-i18n="adv_remote">从远程 URL 加载 valve.zip（如 Cloudflare R2）</span>
+            <div class="row-gap">
+              <input id="input-assets-url" type="url" placeholder="https://your-r2-domain/valve.zip" />
+              <button id="btn-load-url" class="btn btn-secondary btn-sm" data-i18n="download_load">下载加载</button>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 
-    <!-- Game Stage -->
+    <!-- Full-Viewport In-Game Stage -->
     <section id="stage" class="stage" hidden>
       <div class="stage-bar">
         <div class="stage-info">
           <button id="btn-open-menu" class="btn btn-primary btn-xs" data-i18n="btn_menu">☰ 菜单 (ESC)</button>
           <span id="stage-mode" class="pill pill-accent" data-i18n="in_game">游戏中</span>
-          <span id="stage-ip" class="pill pill-muted">10.0.0.1</span>
+          <span id="stage-ip" class="pill pill-muted">LOCAL</span>
           <span id="stage-ping" class="pill pill-muted">-- ms</span>
-          <select id="stage-scale" class="lang-select" title="画面缩放">
+          <select id="stage-scale" class="pill-select" title="画面缩放">
             <option value="fit">画面: 自动适配</option>
             <option value="85">画面: 85% 居中</option>
             <option value="70">画面: 70% 小窗</option>
@@ -152,7 +323,7 @@
         </div>
         <div class="stage-controls">
           <form id="console-form" class="console-form">
-            <input id="console-input" type="text" data-i18n-placeholder="console_placeholder" placeholder="控制台指令，如: changelevel de_inferno" />
+            <input id="console-input" type="text" data-i18n-placeholder="console_placeholder" placeholder="控制台指令，如: bot_add / changelevel de_inferno" />
             <button type="submit" class="btn btn-secondary btn-xs" data-i18n="btn_exec">执行</button>
           </form>
           <button id="btn-stage-invite" class="btn btn-ghost btn-xs" data-i18n="btn_invite_short">复制邀请</button>
@@ -161,18 +332,19 @@
           <button id="btn-quit" class="btn btn-danger btn-xs" data-i18n="btn_quit">退出</button>
         </div>
       </div>
+
       <div class="canvas-wrap">
         <canvas id="canvas" width="1280" height="720" tabindex="0"></canvas>
 
-        <!-- Chinese In-Game ESC Menu Overlay -->
+        <!-- CS2-Style In-Game ESC Pause Overlay -->
         <div id="esc-menu" class="esc-overlay" hidden>
           <div class="esc-card">
             <div class="esc-head">
               <div>
                 <h3 data-i18n="esc_title">CS 1.6 游戏菜单</h3>
-                <p class="esc-sub" data-i18n="esc_sub">按 ESC 返回游戏 · 点击画面锁定视角 · 原生 HUD 字体受 WASM 位图字体限制为英文，本菜单与 Bot 已汉化</p>
+                <p class="esc-sub" data-i18n="esc_sub">按 ESC 继续游戏 · 滚轮/数字键直接切枪已开启</p>
               </div>
-              <button id="btn-esc-resume" class="btn btn-primary btn-sm" data-i18n="esc_resume">继续游戏</button>
+              <button id="btn-esc-resume" class="btn btn-go-sm" data-i18n="esc_resume">继续游戏</button>
             </div>
 
             <div class="esc-grid">
@@ -186,21 +358,21 @@
                   <button class="btn btn-secondary btn-sm" data-cmd="buy" data-i18n="esc_buy">购买武器 (B)</button>
                   <button class="btn btn-secondary btn-sm" data-cmd="chooseteam" data-i18n="esc_chooseteam">重新选队 (M)</button>
                   <button class="btn btn-secondary btn-sm" data-cmd="toggleconsole" data-i18n="esc_console">原生控制台 (~)</button>
-                  <button class="btn btn-secondary btn-sm" data-cmd="menu_options" data-i18n="esc_native_opts">原生设置菜单</button>
+                  <button id="btn-esc-reconnect" class="btn btn-secondary btn-sm" data-i18n="esc_reconnect">重连房主</button>
                 </div>
 
-                <div class="esc-section-title" style="margin-top:10px;" data-i18n="esc_bots">机器人 (Bot · 中文语言包)</div>
+                <div class="esc-section-title" style="margin-top:10px;" data-i18n="esc_bots">机器人 (Bot)</div>
                 <div class="esc-btn-grid">
-                  <button class="btn btn-secondary btn-sm" data-cmd="yb add" data-i18n="esc_bot_add">添加 Bot</button>
-                  <button class="btn btn-secondary btn-sm" data-cmd="yb add 1" data-i18n="esc_bot_add_t">添加匪徒 Bot</button>
-                  <button class="btn btn-secondary btn-sm" data-cmd="yb add 2" data-i18n="esc_bot_add_ct">添加警察 Bot</button>
-                  <button class="btn btn-secondary btn-sm" data-cmd="yb kickall" data-i18n="esc_bot_kick">清空所有 Bot</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="bot_add" data-i18n="esc_bot_add">添加 Bot</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="bot_add_t" data-i18n="esc_bot_add_t">添加匪徒 Bot</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="bot_add_ct" data-i18n="esc_bot_add_ct">添加警察 Bot</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="bot_kick" data-i18n="esc_bot_kick">清空所有 Bot</button>
                 </div>
 
                 <div class="esc-section-title" style="margin-top:10px;" data-i18n="esc_switch_map">切换地图</div>
                 <div class="row-gap">
                   <select id="esc-map-select">
-                    <option value="de_dust2">de_dust2 (炙热沙城2)</option>
+                    <option value="de_dust2">de_dust2 (炙热沙城 II)</option>
                     <option value="de_inferno">de_inferno (炼狱小镇)</option>
                     <option value="de_nuke">de_nuke (核子危机)</option>
                     <option value="de_aztec">de_aztec (阿兹特克)</option>
@@ -209,7 +381,7 @@
                     <option value="cs_assault">cs_assault (仓库突击)</option>
                     <option value="cs_office">cs_office (办公室)</option>
                     <option value="de_cbble">de_cbble (古堡激战)</option>
-                    <option value="de_dust">de_dust (炙热沙城)</option>
+                    <option value="de_dust">de_dust (炙热沙城 I)</option>
                   </select>
                   <button id="btn-esc-map" class="btn btn-accent btn-sm" data-i18n="esc_btn_switch">切换</button>
                 </div>
@@ -218,7 +390,7 @@
               <div class="esc-col">
                 <div class="esc-section-title" data-i18n="esc_settings">游戏与语言设置（实时生效）</div>
                 <label class="esc-field">
-                  <span data-i18n="esc_lang">界面与 Bot 语言 (Language)</span>
+                  <span data-i18n="esc_lang">界面语言 (Language)</span>
                   <select id="esc-lang">
                     <option value="zh">简体中文 (Chinese)</option>
                     <option value="en">English</option>
@@ -232,19 +404,20 @@
                   </div>
                 </label>
                 <label class="esc-field">
-                  <span><span data-i18n="esc_sens">鼠标灵敏度</span>: <strong id="esc-sens-val">3.0</strong></span>
-                  <input id="esc-sens" type="range" min="0.5" max="10" step="0.1" value="3" />
+                  <span><span data-i18n="esc_sens">鼠标灵敏度</span>: <strong id="esc-sens-val">2.5</strong></span>
+                  <input id="esc-sens" type="range" min="0.5" max="10" step="0.1" value="2.5" />
                 </label>
                 <label class="esc-field">
-                  <span><span data-i18n="esc_vol">游戏音量</span>: <strong id="esc-vol-val">0.8</strong></span>
+                  <span><span data-i18n="esc_vol">游戏音量</span>: <strong id="esc-vol-val">0.80</strong></span>
                   <input id="esc-vol" type="range" min="0" max="1" step="0.05" value="0.8" />
                 </label>
                 <div class="esc-toggles">
+                  <label><input id="esc-fastswitch" type="checkbox" checked /> <span data-i18n="esc_fastswitch">滚轮直接切枪</span></label>
                   <label><input id="esc-righthand" type="checkbox" checked /> <span data-i18n="esc_righthand">右手持枪</span></label>
                   <label><input id="esc-showfps" type="checkbox" checked /> <span data-i18n="esc_showfps">显示 FPS</span></label>
                   <label><input id="esc-dynxhair" type="checkbox" /> <span data-i18n="esc_dynxhair">动态准星</span></label>
                 </div>
-                <div class="esc-section-title" style="margin-top:8px;" data-i18n="esc_multi_win">联机与窗口</div>
+                <div class="esc-section-title" style="margin-top:6px;" data-i18n="esc_multi_win">联机与窗口</div>
                 <div class="esc-btn-grid">
                   <button id="btn-esc-invite" class="btn btn-accent btn-sm" data-i18n="copy_invite">复制邀请链接</button>
                   <button id="btn-esc-fullscreen" class="btn btn-secondary btn-sm" data-i18n="esc_fullscreen_long">全屏游戏</button>
@@ -258,16 +431,16 @@
 
         <div id="loading-overlay" class="loading-overlay" hidden>
           <div class="spinner"></div>
-          <div id="loading-text">正在启动 Xash3D 引擎...</div>
+          <div id="loading-text" data-i18n="loading_engine">正在启动 Xash3D 引擎...</div>
         </div>
       </div>
     </section>
 
-    <!-- Collapsible Log -->
-    <section id="log-panel" class="log-panel">
+    <!-- Collapsible Engine Log -->
+    <section id="log-panel" class="log-panel" hidden>
       <div class="log-head">
-        <span>引擎 / 联机日志</span>
-        <button id="btn-clear-log" class="btn btn-ghost btn-xs">清空</button>
+        <span data-i18n="log_title">引擎 / 联机日志</span>
+        <button id="btn-clear-log" class="btn btn-ghost btn-xs" data-i18n="clear">清空</button>
       </div>
       <pre id="log-output" class="log-output"></pre>
     </section>

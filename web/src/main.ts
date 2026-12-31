@@ -17,12 +17,20 @@ const DEFAULT_RELAY = "wss://cs16-relay.joexiaoshenjing.workers.dev/ws";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+const topbar = $<HTMLElement>("topbar");
+const lobby = $<HTMLElement>("lobby");
+const stage = $<HTMLElement>("stage");
+const canvasWrap = document.querySelector(".canvas-wrap") as HTMLElement;
+const canvas = $<HTMLCanvasElement>("canvas");
+
+const selectLang = $<HTMLSelectElement>("select-lang");
+const assetBadge = $<HTMLSpanElement>("asset-badge");
 const relayBadge = $<HTMLSpanElement>("relay-badge");
 const pingBadge = $<HTMLSpanElement>("ping-badge");
-const assetBadge = $<HTMLSpanElement>("asset-badge");
-const roomPlayersBadge = $<HTMLSpanElement>("room-players-badge");
-const roomPlayersList = $<HTMLUListElement>("room-players-list");
 
+const assetBanner = $<HTMLDivElement>("asset-banner");
+const bannerInputZip = $<HTMLInputElement>("banner-input-zip");
+const bannerInputDir = $<HTMLInputElement>("banner-input-dir");
 const dropZone = $<HTMLDivElement>("drop-zone");
 const inputZip = $<HTMLInputElement>("input-zip");
 const inputDir = $<HTMLInputElement>("input-dir");
@@ -33,76 +41,86 @@ const progressWrap = $<HTMLDivElement>("asset-progress-wrap");
 const progressBar = $<HTMLDivElement>("asset-progress-bar");
 const progressText = $<HTMLDivElement>("asset-progress-text");
 
+const selectedMapLabel = $<HTMLSpanElement>("selected-map-label");
 const inputName = $<HTMLInputElement>("input-name");
 const inputRoom = $<HTMLInputElement>("input-room");
-const selectMap = $<HTMLSelectElement>("select-map");
-const selectRenderer = $<HTMLSelectElement>("select-renderer");
+const roomConfigGroup = $<HTMLDivElement>("room-config-group");
+const botConfigGroup = $<HTMLDivElement>("bot-config-group");
+const selectBotCount = $<HTMLSelectElement>("select-bot-count");
+const selectBotDiff = $<HTMLSelectElement>("select-bot-diff");
+const btnCopyInvite = $<HTMLButtonElement>("btn-copy-invite");
+const btnGo = $<HTMLButtonElement>("btn-go");
+const btnGoText = $<HTMLSpanElement>("btn-go-text");
+
+const roomPlayersBadge = $<HTMLSpanElement>("room-players-badge");
+const roomPlayersList = $<HTMLUListElement>("room-players-list");
+const btnRefreshRoom = $<HTMLButtonElement>("btn-refresh-room");
 const inputRelay = $<HTMLInputElement>("input-relay");
 
-const btnHost = $<HTMLButtonElement>("btn-host");
-const btnJoin = $<HTMLButtonElement>("btn-join");
-const btnSolo = $<HTMLButtonElement>("btn-solo");
-const btnRefreshRoom = $<HTMLButtonElement>("btn-refresh-room");
-const btnCopyInvite = $<HTMLButtonElement>("btn-copy-invite");
+// Pre-game CS2 settings
+const optFastswitch = $<HTMLInputElement>("opt-fastswitch");
+const optNoAutoswitch = $<HTMLInputElement>("opt-no-autoswitch");
+const optSens = $<HTMLInputElement>("opt-sens");
+const optSensVal = $<HTMLElement>("opt-sens-val");
+const optVol = $<HTMLInputElement>("opt-vol");
+const optVolVal = $<HTMLElement>("opt-vol-val");
+const selectRenderer = $<HTMLSelectElement>("select-renderer");
+const optScale = $<HTMLSelectElement>("opt-scale");
+const optRighthand = $<HTMLInputElement>("opt-righthand");
+const optShowfps = $<HTMLInputElement>("opt-showfps");
+const optDynxhair = $<HTMLInputElement>("opt-dynxhair");
 
-const lobby = $<HTMLElement>("lobby");
-const stage = $<HTMLElement>("stage");
+// Stage & ESC menu
+const btnOpenMenu = $<HTMLButtonElement>("btn-open-menu");
 const stageMode = $<HTMLSpanElement>("stage-mode");
 const stageIp = $<HTMLSpanElement>("stage-ip");
 const stagePing = $<HTMLSpanElement>("stage-ping");
-const canvas = $<HTMLCanvasElement>("canvas");
-const loadingOverlay = $<HTMLDivElement>("loading-overlay");
-const loadingText = $<HTMLDivElement>("loading-text");
+const stageScale = $<HTMLSelectElement>("stage-scale");
 const consoleForm = $<HTMLFormElement>("console-form");
 const consoleInput = $<HTMLInputElement>("console-input");
 const btnStageInvite = $<HTMLButtonElement>("btn-stage-invite");
 const btnToggleLog = $<HTMLButtonElement>("btn-toggle-log");
 const btnFullscreen = $<HTMLButtonElement>("btn-fullscreen");
 const btnQuit = $<HTMLButtonElement>("btn-quit");
-const btnOpenMenu = $<HTMLButtonElement>("btn-open-menu");
 
 const escMenu = $<HTMLDivElement>("esc-menu");
 const btnEscResume = $<HTMLButtonElement>("btn-esc-resume");
+const btnEscReconnect = $<HTMLButtonElement>("btn-esc-reconnect");
 const escMapSelect = $<HTMLSelectElement>("esc-map-select");
 const btnEscMap = $<HTMLButtonElement>("btn-esc-map");
+const escLang = $<HTMLSelectElement>("esc-lang");
 const escName = $<HTMLInputElement>("esc-name");
 const btnEscName = $<HTMLButtonElement>("btn-esc-name");
 const escSens = $<HTMLInputElement>("esc-sens");
 const escSensVal = $<HTMLElement>("esc-sens-val");
 const escVol = $<HTMLInputElement>("esc-vol");
 const escVolVal = $<HTMLElement>("esc-vol-val");
+const escFastswitch = $<HTMLInputElement>("esc-fastswitch");
 const escRighthand = $<HTMLInputElement>("esc-righthand");
 const escShowfps = $<HTMLInputElement>("esc-showfps");
 const escDynxhair = $<HTMLInputElement>("esc-dynxhair");
-const selectLang = $<HTMLSelectElement>("select-lang");
-const escLang = $<HTMLSelectElement>("esc-lang");
 const btnEscInvite = $<HTMLButtonElement>("btn-esc-invite");
 const btnEscFullscreen = $<HTMLButtonElement>("btn-esc-fullscreen");
 const btnEscLog = $<HTMLButtonElement>("btn-esc-log");
 const btnEscQuit = $<HTMLButtonElement>("btn-esc-quit");
 
-let currentLang: Lang = getSavedLang();
-
-function setLanguage(lang: Lang, notifyEngine = true): void {
-  currentLang = lang;
-  saveLang(lang);
-  selectLang.value = lang;
-  escLang.value = lang;
-  applyI18n(lang);
-  if (notifyEngine && engine) {
-    engine.Cmd_ExecuteString(`yb_language ${lang === "zh" ? "chs" : "en"}`);
-    log(t(lang, "lang_switched"));
-  }
-}
-
+const loadingOverlay = $<HTMLDivElement>("loading-overlay");
+const loadingText = $<HTMLDivElement>("loading-text");
 const logPanel = $<HTMLElement>("log-panel");
 const logOutput = $<HTMLPreElement>("log-output");
 const btnClearLog = $<HTMLButtonElement>("btn-clear-log");
 
+type PlayMode = "solo" | "host" | "join";
+
+let currentLang: Lang = getSavedLang();
+let currentMode: PlayMode = "solo";
+let selectedMap = "de_dust2";
 let assetSource: AssetSource | null = null;
 let engine: Xash3D | null = null;
 let relay: CloudflareRelayNet | null = null;
 let isLaunching = false;
+let hasRunEngine = false;
+let currentHostIp = "10.0.0.1";
 
 function log(line: string): void {
   const ts = new Date().toLocaleTimeString("zh-CN", { hour12: false });
@@ -119,19 +137,28 @@ function setProgress(ratio: number, text: string): void {
   progressText.textContent = text;
 }
 
+function setLanguage(lang: Lang): void {
+  currentLang = lang;
+  saveLang(lang);
+  selectLang.value = lang;
+  escLang.value = lang;
+  applyI18n(lang);
+  updateModeUI();
+  if (assetSource) {
+    const mb = (assetSource.sizeBytes / 1048576).toFixed(1);
+    assetBadge.textContent = t(currentLang, "asset_ready_badge", { mb });
+  }
+}
+
 function setAssetReady(source: AssetSource, cached: boolean): void {
   assetSource = source;
   const mb = (source.sizeBytes / 1048576).toFixed(1);
-  assetBadge.textContent = t(currentLang, "asset_ready_badge", {
-    mb,
-    cached: cached ? t(currentLang, "cached_suffix") : "",
-  });
+  assetBadge.textContent = t(currentLang, "asset_ready_badge", { mb });
   assetBadge.className = "pill pill-ok";
-  btnHost.disabled = false;
-  btnJoin.disabled = false;
-  btnSolo.disabled = false;
+  assetBanner.hidden = true;
+  progressWrap.hidden = true;
+  btnGo.disabled = false;
   btnClearCache.hidden = !cached;
-  setProgress(1, `资源已准备就绪: ${source.label} (${mb} MB)`);
   log(`资源就绪: ${source.label} (${mb} MB)`);
 }
 
@@ -140,12 +167,27 @@ function sanitizeRoom(val: string): string {
   return clean || "dust2";
 }
 
+function safeEscape(s: string): string {
+  return s.replace(/["\\;\r\n]/g, "").trim() || "Player";
+}
+
 function getRelayHttpBase(): string {
-  const ws = (inputRelay.value.trim() || DEFAULT_RELAY);
+  const ws = inputRelay.value.trim() || DEFAULT_RELAY;
   return ws
     .replace(/^wss:\/\//i, "https://")
     .replace(/^ws:\/\//i, "http://")
     .replace(/\/ws\/?$/i, "");
+}
+
+function updateModeUI(): void {
+  document.querySelectorAll<HTMLButtonElement>(".mode-pill").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === currentMode);
+  });
+  roomConfigGroup.hidden = currentMode === "solo";
+  botConfigGroup.hidden = currentMode === "join";
+  const key =
+    currentMode === "host" ? "btn_go_host" : currentMode === "join" ? "btn_go_join" : "btn_go_solo";
+  btnGoText.textContent = t(currentLang, key);
 }
 
 function updateRoomUI(snap: RoomSnapshot): void {
@@ -155,7 +197,7 @@ function updateRoomUI(snap: RoomSnapshot): void {
   if (snap.players.length === 0) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.textContent = `房间 ${snap.room} 暂无玩家，可点击“创建联机房间”开房`;
+    li.textContent = `房间 ${snap.room} 暂无玩家`;
     roomPlayersList.appendChild(li);
     return;
   }
@@ -174,17 +216,16 @@ function updateRoomUI(snap: RoomSnapshot): void {
 async function refreshRoomInfo(): Promise<RoomSnapshot | null> {
   const room = sanitizeRoom(inputRoom.value);
   inputRoom.value = room;
-  const base = getRelayHttpBase();
   try {
-    const res = await fetch(`${base}/room/${room}/info`);
+    const res = await fetch(`${getRelayHttpBase()}/room/${room}/info`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const snap = (await res.json()) as RoomSnapshot;
     updateRoomUI(snap);
-    relayBadge.textContent = "中继在线";
+    relayBadge.textContent = t(currentLang, "relay_online");
     relayBadge.className = "pill pill-ok";
     return snap;
   } catch (err) {
-    relayBadge.textContent = "中继不可达";
+    relayBadge.textContent = t(currentLang, "relay_unreachable");
     relayBadge.className = "pill pill-warn";
     log(`查询房间失败: ${String(err)}`);
     return null;
@@ -199,7 +240,7 @@ function copyInviteLink(): void {
     () => {
       log(`已复制邀请链接: ${text}`);
       const orig = btnCopyInvite.textContent;
-      btnCopyInvite.textContent = "已复制!";
+      btnCopyInvite.textContent = t(currentLang, "copied");
       setTimeout(() => (btnCopyInvite.textContent = orig), 1500);
     },
     () => {
@@ -210,13 +251,12 @@ function copyInviteLink(): void {
 
 async function handleZipFile(file: File): Promise<void> {
   try {
-    setProgress(0.1, `正在读取 ${file.name}...`);
+    setProgress(0.15, `正在读取 ${file.name}...`);
     const buf = await file.arrayBuffer();
     setAssetReady(
       { kind: "zip", label: file.name, sizeBytes: buf.byteLength, zipData: buf },
       false,
     );
-    // Cache in background so a 270MB IndexedDB write never blocks playability
     void saveCachedZip(buf).then(() => {
       btnClearCache.hidden = false;
       log("资源已后台缓存到浏览器 IndexedDB");
@@ -245,20 +285,24 @@ async function handleZipFromUrl(url: string): Promise<void> {
   }
 }
 
+function handlePickedDirectory(fileList: FileList | null): void {
+  if (!fileList || fileList.length === 0) return;
+  const files = extractPickedFiles(fileList);
+  if (files.length === 0) {
+    alert("未在所选目录中找到 valve/ 或 cstrike/ 文件！");
+    return;
+  }
+  const sizeBytes = files.reduce((acc, f) => acc + f.file.size, 0);
+  setAssetReady({ kind: "files", label: `本地目录 (${files.length} 文件)`, sizeBytes, files }, false);
+}
+
 async function fetchBinary(url: string): Promise<Uint8Array> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
   return new Uint8Array(await res.arrayBuffer());
 }
 
-function safeEscape(s: string): string {
-  return s.replace(/["\\;\r\n]/g, "").trim() || "Player";
-}
-
-const topbar = document.querySelector(".topbar") as HTMLElement;
-const canvasWrap = document.querySelector(".canvas-wrap") as HTMLElement;
-const stageScale = $<HTMLSelectElement>("stage-scale");
-
+// Canvas 1:1 / Aspect Scaling Controller
 function fitCanvas(): void {
   if (stage.hidden) return;
   const rect = canvasWrap.getBoundingClientRect();
@@ -296,10 +340,13 @@ function fitCanvas(): void {
 
 const resizeObserver = new ResizeObserver(() => fitCanvas());
 resizeObserver.observe(canvasWrap);
-// Re-apply CSS fit whenever Emscripten/SDL mutates canvas width/height attributes
 const canvasAttrObserver = new MutationObserver(() => fitCanvas());
 canvasAttrObserver.observe(canvas, { attributes: true, attributeFilter: ["width", "height"] });
-stageScale.addEventListener("change", fitCanvas);
+stageScale.addEventListener("change", () => {
+  optScale.value = stageScale.value;
+  localStorage.setItem("cs16_scale", stageScale.value);
+  fitCanvas();
+});
 window.addEventListener("resize", fitCanvas);
 document.addEventListener("fullscreenchange", fitCanvas);
 
@@ -311,7 +358,69 @@ function toggleFullscreen(): void {
   }
 }
 
-async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
+function buildModernUserConfig(nick: string): string {
+  const fastSwitch = optFastswitch.checked;
+  const autoWep = optNoAutoswitch.checked ? 0 : 1;
+  return [
+    `name "${nick}"`,
+    `hud_fastswitch "${fastSwitch ? 1 : 0}"`,
+    `_cl_autowepswitch "${autoWep}"`,
+    fastSwitch
+      ? `bind "MWHEELUP" "invprev; +attack; wait; -attack"`
+      : `bind "MWHEELUP" "invprev"`,
+    fastSwitch
+      ? `bind "MWHEELDOWN" "invnext; +attack; wait; -attack"`
+      : `bind "MWHEELDOWN" "invnext"`,
+    `bind "q" "lastinv"`,
+    `bind "g" "drop"`,
+    `bind "b" "buy"`,
+    `bind "m" "chooseteam"`,
+    `m_rawinput "0"`,
+    `cl_mousegrab "0"`,
+    `hud_capturemouse "0"`,
+    `_vgui_menus "0"`,
+    `sensitivity "${optSens.value}"`,
+    `volume "${optVol.value}"`,
+    `cl_righthand "${optRighthand.checked ? 1 : 0}"`,
+    `cl_showfps "${optShowfps.checked ? 1 : 0}"`,
+    `cl_dynamiccrosshair "${optDynxhair.checked ? 1 : 0}"`,
+    `fps_max "144"`,
+    `rate "100000"`,
+    `cl_updaterate "102"`,
+    `cl_cmdrate "102"`,
+    `ex_interp "0.01"`,
+    "",
+  ].join("\n");
+}
+
+function applyFastSwitch(eng: Xash3D, enabled: boolean): void {
+  eng.Cmd_ExecuteString(`hud_fastswitch ${enabled ? 1 : 0}`);
+  if (enabled) {
+    eng.Cmd_ExecuteString('bind "MWHEELUP" "invprev; +attack; wait; -attack"');
+    eng.Cmd_ExecuteString('bind "MWHEELDOWN" "invnext; +attack; wait; -attack"');
+  } else {
+    eng.Cmd_ExecuteString('bind "MWHEELUP" "invprev"');
+    eng.Cmd_ExecuteString('bind "MWHEELDOWN" "invnext"');
+  }
+}
+
+function applyLiveEngineSettings(eng: Xash3D, nick: string): void {
+  applyFastSwitch(eng, optFastswitch.checked);
+  eng.Cmd_ExecuteString(`_cl_autowepswitch ${optNoAutoswitch.checked ? 0 : 1}`);
+  eng.Cmd_ExecuteString("m_rawinput 0");
+  eng.Cmd_ExecuteString("cl_mousegrab 0");
+  eng.Cmd_ExecuteString("hud_capturemouse 0");
+  eng.Cmd_ExecuteString("_vgui_menus 0");
+  eng.Cmd_ExecuteString(`sensitivity ${optSens.value}`);
+  eng.Cmd_ExecuteString(`volume ${optVol.value}`);
+  eng.Cmd_ExecuteString(`cl_righthand ${optRighthand.checked ? 1 : 0}`);
+  eng.Cmd_ExecuteString(`cl_showfps ${optShowfps.checked ? 1 : 0}`);
+  eng.Cmd_ExecuteString(`cl_dynamiccrosshair ${optDynxhair.checked ? 1 : 0}`);
+  eng.Cmd_ExecuteString("fps_max 144");
+  eng.Cmd_ExecuteString(`name "${nick}"`);
+}
+
+async function startGame(mode: PlayMode): Promise<void> {
   if (!assetSource || isLaunching) return;
   isLaunching = true;
 
@@ -319,45 +428,57 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
   localStorage.setItem("cs16_name", nick);
   const room = sanitizeRoom(inputRoom.value);
   inputRoom.value = room;
-  const map = selectMap.value;
+  const map = selectedMap;
   const renderer = selectRenderer.value as "gles3compat" | "soft";
   const relayUrl = inputRelay.value.trim() || DEFAULT_RELAY;
+  const botCount = Number(selectBotCount.value || 0);
+  const botDiff = Number(selectBotDiff.value || 1);
+
+  // Sync in-game controls from pre-game settings
+  escName.value = nick;
+  escMapSelect.value = map;
+  escSens.value = optSens.value;
+  escSensVal.textContent = Number(optSens.value).toFixed(1);
+  escVol.value = optVol.value;
+  escVolVal.textContent = Number(optVol.value).toFixed(2);
+  escFastswitch.checked = optFastswitch.checked;
+  escRighthand.checked = optRighthand.checked;
+  escShowfps.checked = optShowfps.checked;
+  escDynxhair.checked = optDynxhair.checked;
+  stageScale.value = optScale.value;
 
   lobby.hidden = true;
   topbar.hidden = true;
   stage.hidden = false;
   logPanel.hidden = true;
   escMenu.hidden = true;
-  escName.value = nick;
-  escMapSelect.value = map;
   loadingOverlay.hidden = false;
-  fitCanvas();
   loadingText.textContent = mode === "solo" ? "正在初始化本地引擎..." : "正在连接 Cloudflare 联机房间...";
   stageMode.textContent =
-    mode === "host" ? `房主 · ${room} · ${map}` : mode === "join" ? `联机 · ${room}` : `单人 · ${map}`;
+    mode === "host" ? `房主 · ${room} · ${map}` : mode === "join" ? `联机 · ${room}` : `练习 · ${map}`;
+  fitCanvas();
 
   let targetHostIp = "10.0.0.1";
 
   try {
     relay = new CloudflareRelayNet({
       onOpen: () => {
-        relayBadge.textContent = "已连接中继";
+        relayBadge.textContent = t(currentLang, "relay_connected");
         relayBadge.className = "pill pill-ok";
       },
       onClose: (reason) => {
-        relayBadge.textContent = "中继已断开";
+        relayBadge.textContent = t(currentLang, "relay_closed");
         relayBadge.className = "pill pill-muted";
         log(`[Relay] 连接关闭: ${reason}`);
       },
-      onError: (err) => {
-        log(`[Relay] 错误: ${err}`);
-      },
+      onError: (err) => log(`[Relay] 错误: ${err}`),
       onPing: (rtt) => {
         pingBadge.textContent = `${rtt} ms`;
         stagePing.textContent = `${rtt} ms`;
       },
       onRoomUpdate: (snap) => {
         updateRoomUI(snap);
+        if (snap.hostIp) currentHostIp = snap.hostIp;
       },
       onLog: (m) => log(m),
     });
@@ -372,6 +493,7 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
       });
       stageIp.textContent = welcome.ipKey;
       targetHostIp = welcome.hostIp || "10.0.0.1";
+      currentHostIp = targetHostIp;
       log(`[Relay] 我的虚拟 IP: ${welcome.ipKey} | 身份: ${welcome.isHost ? "房主" : "成员"} | 房主 IP: ${targetHostIp}`);
       if (mode === "host" && !welcome.isHost) {
         log(`[Relay] 提示: 房间已有房主 (${targetHostIp})，已自动切换为加入模式`);
@@ -384,11 +506,10 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
     }
 
     loadingText.textContent = "正在加载 Xash3D FWGS WebAssembly 引擎...";
-    const baseArgs = ["-windowed", "-game", "cstrike", "+_vgui_menus", "0"];
     engine = new Xash3D({
       canvas,
       renderer,
-      arguments: baseArgs,
+      arguments: ["-windowed", "-game", "cstrike", "+_vgui_menus", "0"],
       filesMap: {
         "dlls/cs_emscripten_wasm32.wasm": "./engine/cstrike/dlls/cs_emscripten_wasm32.wasm",
         "/rodir/filesystem_stdio.wasm": "./engine/filesystem_stdio.wasm",
@@ -415,6 +536,7 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
       engine.net = relay;
     }
 
+    hasRunEngine = true;
     await engine.init();
 
     const fs = engine.em?.FS as unknown as EmscriptenFS & {
@@ -427,31 +549,39 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
     try {
       fs.mkdir(gameRoot);
     } catch {
-      // already exists
+      // exists
     }
 
     await mountAssetsToFS(fs, gameRoot, assetSource, (ratio, text) => {
       loadingText.textContent = `${text} (${Math.round(ratio * 100)}%)`;
     });
 
-    // Ensure engine extras.pk3 are present for UI/menu fonts & sprites
-    loadingText.textContent = "正在挂载引擎附加包...";
+    loadingText.textContent = "正在挂载引擎配置与附加包...";
     try {
       const valveExtras = await fetchBinary("./engine/valve/extras.pk3");
       fs.writeFile(`${gameRoot}/valve/extras.pk3`, valveExtras);
     } catch (e) {
-      log(`valve/extras.pk3 挂载跳过: ${String(e)}`);
+      log(`valve/extras.pk3 跳过: ${String(e)}`);
     }
     try {
       const csExtras = await fetchBinary("./engine/cstrike/extras.pk3");
       fs.writeFile(`${gameRoot}/cstrike/extras.pk3`, csExtras);
     } catch (e) {
-      log(`cstrike/extras.pk3 挂载跳过: ${String(e)}`);
+      log(`cstrike/extras.pk3 跳过: ${String(e)}`);
     }
+
+    // Write CS2-style modern defaults into userconfig.cfg so they survive config.cfg execution
+    const cfgBytes = new TextEncoder().encode(buildModernUserConfig(nick));
+    try {
+      fs.mkdir(`${gameRoot}/cstrike/userconfig.d`);
+    } catch {
+      // exists
+    }
+    fs.writeFile(`${gameRoot}/cstrike/userconfig.cfg`, cfgBytes);
+    fs.writeFile(`${gameRoot}/cstrike/userconfig.d/userconfig.cfg`, cfgBytes);
 
     fs.chdir(gameRoot);
     loadingOverlay.hidden = true;
-    // Match canvas buffer aspect to the actual viewport cleanly before launching engine
     const wrapRect = canvasWrap.getBoundingClientRect();
     if (wrapRect.width >= 320 && wrapRect.height >= 240) {
       canvas.width = Math.round(wrapRect.width);
@@ -463,7 +593,6 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
     setTimeout(fitCanvas, 500);
     setTimeout(fitCanvas, 1500);
 
-    // Wait for engine config execution before issuing map/connect commands
     const eng = engine;
     const readyPromise = Promise.race([
       eng.waitLog("execing config.cfg", undefined, 15000).catch(() => ""),
@@ -472,16 +601,7 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
     void readyPromise.then(() => {
       setTimeout(() => {
         if (engine !== eng) return;
-        // Browser-safe mouse & Chinese YaPB bot defaults
-        eng.Cmd_ExecuteString("m_rawinput 0");
-        eng.Cmd_ExecuteString("cl_mousegrab 0");
-        eng.Cmd_ExecuteString("hud_capturemouse 0");
-        eng.Cmd_ExecuteString("_vgui_menus 0");
-        eng.Cmd_ExecuteString("cl_showfps 1");
-        eng.Cmd_ExecuteString(`yb_language ${currentLang === "zh" ? "chs" : "en"}`);
-        eng.Cmd_ExecuteString(`sensitivity ${escSens.value}`);
-        eng.Cmd_ExecuteString(`volume ${escVol.value}`);
-        eng.Cmd_ExecuteString(`name "${nick}"`);
+        applyLiveEngineSettings(eng, nick);
         if (mode === "host") {
           eng.Cmd_ExecuteString("sv_lan 1");
           eng.Cmd_ExecuteString("maxplayers 16");
@@ -493,7 +613,16 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
         } else {
           eng.Cmd_ExecuteString("maxplayers 16");
           eng.Cmd_ExecuteString(`map ${map}`);
-          log(`单人游戏已启动: map ${map}`);
+          log(`练习模式已启动: map ${map}`);
+        }
+        // Populate Bots cleanly after map loads (solo or host)
+        if (mode !== "join" && botCount > 0) {
+          setTimeout(() => {
+            if (engine !== eng) return;
+            eng.Cmd_ExecuteString(`bot_difficulty ${botDiff}`);
+            eng.Cmd_ExecuteString(`bot_quota ${botCount}`);
+            log(`已自动添加 ${botCount} 个 Bot (难度 ${botDiff})`);
+          }, 2200);
         }
       }, 300);
     });
@@ -516,15 +645,19 @@ function quitGame(): void {
   engine = null;
   relay?.disconnect();
   relay = null;
+  if (document.fullscreenElement) {
+    void document.exitFullscreen();
+  }
+  // Clean reload after a WASM session prevents stale Emscripten SDL/GL state on 2nd match
+  if (hasRunEngine) {
+    window.location.reload();
+    return;
+  }
   stage.hidden = true;
   escMenu.hidden = true;
   topbar.hidden = false;
   lobby.hidden = false;
-  logPanel.hidden = false;
   loadingOverlay.hidden = true;
-  if (document.fullscreenElement) {
-    void document.exitFullscreen();
-  }
 }
 
 function setEscMenuOpen(open: boolean): void {
@@ -546,7 +679,7 @@ function toggleEscMenu(): void {
   setEscMenuOpen(escMenu.hidden);
 }
 
-// Intercept ESC cleanly so pointer lock exits and our clickable Chinese menu opens
+// Intercept ESC cleanly
 window.addEventListener(
   "keydown",
   (e) => {
@@ -559,6 +692,17 @@ window.addEventListener(
   true,
 );
 
+// Prevent browser page scroll when scrolling weapon wheel on canvas
+canvas.addEventListener(
+  "wheel",
+  (e) => {
+    if (!stage.hidden && escMenu.hidden) {
+      e.preventDefault();
+    }
+  },
+  { passive: false },
+);
+
 canvas.addEventListener("mousedown", () => {
   if (escMenu.hidden) {
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -566,6 +710,103 @@ canvas.addEventListener("mousedown", () => {
   }
 });
 
+// Top CS2 Navigation Tabs
+document.querySelectorAll<HTMLButtonElement>(".nav-tab").forEach((tabBtn) => {
+  tabBtn.addEventListener("click", () => {
+    const target = tabBtn.dataset.tab;
+    document.querySelectorAll<HTMLButtonElement>(".nav-tab").forEach((b) =>
+      b.classList.toggle("active", b === tabBtn),
+    );
+    document.querySelectorAll<HTMLElement>(".tab-view").forEach((v) => {
+      v.hidden = v.id !== `tab-${target}`;
+    });
+    if (target === "lobby") void refreshRoomInfo();
+  });
+});
+
+// Play Mode Pills
+document.querySelectorAll<HTMLButtonElement>(".mode-pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    currentMode = (btn.dataset.mode as PlayMode) || "solo";
+    updateModeUI();
+  });
+});
+
+// Map Card Selection
+document.querySelectorAll<HTMLButtonElement>(".map-card").forEach((card) => {
+  card.addEventListener("click", () => {
+    selectedMap = card.dataset.map || "de_dust2";
+    const title = card.querySelector(".map-title")?.textContent || selectedMap;
+    selectedMapLabel.textContent = `${selectedMap} · ${title}`;
+    document.querySelectorAll<HTMLButtonElement>(".map-card").forEach((c) =>
+      c.classList.toggle("active", c === card),
+    );
+  });
+});
+
+// Asset Inputs
+dropZone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  dropZone.classList.add("dragover");
+});
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  const file = e.dataTransfer?.files?.[0];
+  if (file) void handleZipFile(file);
+});
+
+const onZipChange = (input: HTMLInputElement) => {
+  const file = input.files?.[0];
+  if (file) void handleZipFile(file);
+};
+inputZip.addEventListener("change", () => onZipChange(inputZip));
+bannerInputZip.addEventListener("change", () => onZipChange(bannerInputZip));
+inputDir.addEventListener("change", () => handlePickedDirectory(inputDir.files));
+bannerInputDir.addEventListener("change", () => handlePickedDirectory(bannerInputDir.files));
+
+btnLoadUrl.addEventListener("click", () => {
+  const u = inputAssetsUrl.value.trim();
+  if (u) void handleZipFromUrl(u);
+});
+
+btnClearCache.addEventListener("click", async () => {
+  await clearCachedZip();
+  assetSource = null;
+  assetBadge.textContent = t(currentLang, "asset_unloaded");
+  assetBadge.className = "pill pill-warn";
+  assetBanner.hidden = false;
+  btnGo.disabled = true;
+  btnClearCache.hidden = true;
+  log("已清除浏览器本地资源缓存");
+});
+
+// GO Button
+btnGo.addEventListener("click", () => void startGame(currentMode));
+btnRefreshRoom.addEventListener("click", () => void refreshRoomInfo());
+btnCopyInvite.addEventListener("click", copyInviteLink);
+btnStageInvite.addEventListener("click", copyInviteLink);
+
+// Pre-game Settings Sync
+optSens.addEventListener("input", () => {
+  optSensVal.textContent = Number(optSens.value).toFixed(1);
+  escSens.value = optSens.value;
+  escSensVal.textContent = optSensVal.textContent;
+  localStorage.setItem("cs16_sens", optSens.value);
+});
+optVol.addEventListener("input", () => {
+  optVolVal.textContent = Number(optVol.value).toFixed(2);
+  escVol.value = optVol.value;
+  escVolVal.textContent = optVolVal.textContent;
+  localStorage.setItem("cs16_vol", optVol.value);
+});
+optScale.addEventListener("change", () => {
+  stageScale.value = optScale.value;
+  localStorage.setItem("cs16_scale", optScale.value);
+});
+
+// Stage & ESC Menu Handlers
 btnOpenMenu.addEventListener("click", toggleEscMenu);
 btnEscResume.addEventListener("click", () => setEscMenuOpen(false));
 escMenu.addEventListener("click", (e) => {
@@ -578,11 +819,17 @@ escMenu.querySelectorAll<HTMLButtonElement>("[data-cmd]").forEach((btn) => {
     if (!cmd || !engine) return;
     engine.Cmd_ExecuteString(cmd);
     log(`> ${cmd}`);
-    // Keep menu open for adding multiple bots so user can click repeatedly
-    if (!cmd.startsWith("yb ")) {
+    if (!cmd.startsWith("bot_")) {
       setEscMenuOpen(false);
     }
   });
+});
+
+btnEscReconnect.addEventListener("click", () => {
+  if (!engine) return;
+  engine.Cmd_ExecuteString(`connect ${currentHostIp}:27015`);
+  log(`> connect ${currentHostIp}:27015`);
+  setEscMenuOpen(false);
 });
 
 btnEscMap.addEventListener("click", () => {
@@ -605,104 +852,55 @@ btnEscName.addEventListener("click", () => {
 
 escSens.addEventListener("input", () => {
   escSensVal.textContent = Number(escSens.value).toFixed(1);
+  optSens.value = escSens.value;
+  optSensVal.textContent = escSensVal.textContent;
+  localStorage.setItem("cs16_sens", escSens.value);
   engine?.Cmd_ExecuteString(`sensitivity ${escSens.value}`);
 });
 
 escVol.addEventListener("input", () => {
   escVolVal.textContent = Number(escVol.value).toFixed(2);
+  optVol.value = escVol.value;
+  optVolVal.textContent = escVolVal.textContent;
+  localStorage.setItem("cs16_vol", escVol.value);
   engine?.Cmd_ExecuteString(`volume ${escVol.value}`);
 });
 
+escFastswitch.addEventListener("change", () => {
+  optFastswitch.checked = escFastswitch.checked;
+  if (engine) applyFastSwitch(engine, escFastswitch.checked);
+});
 escRighthand.addEventListener("change", () => {
+  optRighthand.checked = escRighthand.checked;
   engine?.Cmd_ExecuteString(`cl_righthand ${escRighthand.checked ? 1 : 0}`);
 });
-
 escShowfps.addEventListener("change", () => {
+  optShowfps.checked = escShowfps.checked;
   engine?.Cmd_ExecuteString(`cl_showfps ${escShowfps.checked ? 1 : 0}`);
 });
-
 escDynxhair.addEventListener("change", () => {
+  optDynxhair.checked = escDynxhair.checked;
   engine?.Cmd_ExecuteString(`cl_dynamiccrosshair ${escDynxhair.checked ? 1 : 0}`);
 });
 
-selectLang.addEventListener("change", () => {
-  setLanguage(selectLang.value === "en" ? "en" : "zh");
-});
-
-escLang.addEventListener("change", () => {
-  setLanguage(escLang.value === "en" ? "en" : "zh");
-});
+selectLang.addEventListener("change", () => setLanguage(selectLang.value === "en" ? "en" : "zh"));
+escLang.addEventListener("change", () => setLanguage(escLang.value === "en" ? "en" : "zh"));
 
 btnEscInvite.addEventListener("click", copyInviteLink);
 btnEscFullscreen.addEventListener("click", toggleFullscreen);
+btnFullscreen.addEventListener("click", toggleFullscreen);
 btnEscLog.addEventListener("click", () => {
   logPanel.hidden = !logPanel.hidden;
   setEscMenuOpen(false);
 });
-btnEscQuit.addEventListener("click", quitGame);
-
-// Wire events
-dropZone.addEventListener("dragover", (e) => {
-  e.preventDefault();
-  dropZone.classList.add("dragover");
-});
-dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
-dropZone.addEventListener("drop", (e) => {
-  e.preventDefault();
-  dropZone.classList.remove("dragover");
-  const file = e.dataTransfer?.files?.[0];
-  if (file) void handleZipFile(file);
-});
-
-inputZip.addEventListener("change", () => {
-  const file = inputZip.files?.[0];
-  if (file) void handleZipFile(file);
-});
-
-inputDir.addEventListener("change", () => {
-  if (!inputDir.files || inputDir.files.length === 0) return;
-  const files = extractPickedFiles(inputDir.files);
-  if (files.length === 0) {
-    alert("未在所选目录中找到 valve/ 或 cstrike/ 文件！");
-    return;
-  }
-  const sizeBytes = files.reduce((acc, f) => acc + f.file.size, 0);
-  setAssetReady({ kind: "files", label: `本地目录 (${files.length} 文件)`, sizeBytes, files }, false);
-});
-
-btnLoadUrl.addEventListener("click", () => {
-  const u = inputAssetsUrl.value.trim();
-  if (u) void handleZipFromUrl(u);
-});
-
-btnClearCache.addEventListener("click", async () => {
-  await clearCachedZip();
-  assetSource = null;
-  assetBadge.textContent = "未加载";
-  assetBadge.className = "pill pill-warn";
-  btnHost.disabled = true;
-  btnJoin.disabled = true;
-  btnSolo.disabled = true;
-  btnClearCache.hidden = true;
-  progressWrap.hidden = true;
-  log("已清除浏览器本地资源缓存");
-});
-
-btnHost.addEventListener("click", () => void startGame("host"));
-btnJoin.addEventListener("click", () => void startGame("join"));
-btnSolo.addEventListener("click", () => void startGame("solo"));
-btnRefreshRoom.addEventListener("click", () => void refreshRoomInfo());
-btnCopyInvite.addEventListener("click", copyInviteLink);
-btnStageInvite.addEventListener("click", copyInviteLink);
-
 btnToggleLog.addEventListener("click", () => {
   logPanel.hidden = !logPanel.hidden;
 });
 btnClearLog.addEventListener("click", () => {
   logOutput.textContent = "";
 });
-btnFullscreen.addEventListener("click", toggleFullscreen);
 btnQuit.addEventListener("click", quitGame);
+btnEscQuit.addEventListener("click", quitGame);
 
 consoleForm.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -711,11 +909,30 @@ consoleForm.addEventListener("submit", (e) => {
   engine.Cmd_ExecuteString(cmd);
   log(`> ${cmd}`);
   consoleInput.value = "";
+  consoleInput.blur();
+  canvas.focus();
 });
 
-// Init from URL params & cache
 async function bootstrap(): Promise<void> {
-  setLanguage(currentLang, false);
+  setLanguage(currentLang);
+
+  // Restore saved preferences
+  const savedSens = localStorage.getItem("cs16_sens");
+  if (savedSens) {
+    optSens.value = savedSens;
+    optSensVal.textContent = Number(savedSens).toFixed(1);
+  }
+  const savedVol = localStorage.getItem("cs16_vol");
+  if (savedVol) {
+    optVol.value = savedVol;
+    optVolVal.textContent = Number(savedVol).toFixed(2);
+  }
+  const savedScale = localStorage.getItem("cs16_scale");
+  if (savedScale) {
+    optScale.value = savedScale;
+    stageScale.value = savedScale;
+  }
+
   const params = new URLSearchParams(window.location.search);
   const urlRoom = params.get("room");
   const urlAssets = params.get("assets");
@@ -725,17 +942,19 @@ async function bootstrap(): Promise<void> {
   inputRoom.value = sanitizeRoom(urlRoom || "dust2");
   if (urlRelay) inputRelay.value = urlRelay;
 
-  // Check Cloudflare relay health
+  // If opened from an invite link (?room=xxx), default directly to Join mode!
+  if (urlRoom) {
+    currentMode = "join";
+  }
+  updateModeUI();
   void refreshRoomInfo();
 
-  // Priority 1: ?assets= URL
   if (urlAssets) {
     inputAssetsUrl.value = urlAssets;
     void handleZipFromUrl(urlAssets);
     return;
   }
 
-  // Priority 2: IndexedDB cache
   const cached = await loadCachedZip();
   if (cached && cached.byteLength > 1024 * 1024) {
     setAssetReady(
@@ -745,7 +964,6 @@ async function bootstrap(): Promise<void> {
     return;
   }
 
-  // Priority 3: local ./valve.zip (present in dev / self-hosted)
   if (await probeUrlExists("./valve.zip")) {
     log("检测到同级 ./valve.zip，正在自动加载...");
     void handleZipFromUrl("./valve.zip");
