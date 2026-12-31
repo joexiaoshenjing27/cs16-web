@@ -173,12 +173,15 @@ async function handleZipFile(file: File): Promise<void> {
   try {
     setProgress(0.1, `正在读取 ${file.name}...`);
     const buf = await file.arrayBuffer();
-    setProgress(0.7, "正在缓存到浏览器 IndexedDB...");
-    await saveCachedZip(buf);
     setAssetReady(
       { kind: "zip", label: file.name, sizeBytes: buf.byteLength, zipData: buf },
-      true,
+      false,
     );
+    // Cache in background so a 270MB IndexedDB write never blocks playability
+    void saveCachedZip(buf).then(() => {
+      btnClearCache.hidden = false;
+      log("资源已后台缓存到浏览器 IndexedDB");
+    });
   } catch (err) {
     log(`读取 zip 失败: ${String(err)}`);
     setProgress(0, `读取失败: ${String(err)}`);
@@ -189,12 +192,14 @@ async function handleZipFromUrl(url: string): Promise<void> {
   try {
     log(`开始下载资源: ${url}`);
     const buf = await fetchZipWithProgress(url, setProgress);
-    setProgress(0.95, "正在缓存到浏览器...");
-    await saveCachedZip(buf);
     setAssetReady(
       { kind: "zip", label: url, sizeBytes: buf.byteLength, zipData: buf },
-      true,
+      false,
     );
+    void saveCachedZip(buf).then(() => {
+      btnClearCache.hidden = false;
+      log("资源已后台缓存到浏览器 IndexedDB");
+    });
   } catch (err) {
     log(`下载资源失败: ${String(err)}`);
     setProgress(0, `下载失败: ${String(err)}`);
@@ -278,11 +283,16 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
     }
 
     loadingText.textContent = "正在加载 Xash3D FWGS WebAssembly 引擎...";
-    const baseArgs = ["-game", "cstrike", "-windowed", "-console"];
+    const baseArgs = ["-windowed", "-game", "cstrike", "+_vgui_menus", "0"];
     engine = new Xash3D({
       canvas,
       renderer,
       arguments: baseArgs,
+      filesMap: {
+        "dlls/cs_emscripten_wasm32.wasm": "./engine/cstrike/dlls/cs_emscripten_wasm32.wasm",
+        "/rodir/filesystem_stdio.wasm": "./engine/filesystem_stdio.wasm",
+      },
+      dynamicLibraries: ["dlls/cs_emscripten_wasm32.wasm", "/rodir/filesystem_stdio.wasm"],
       libraries: {
         xash: "./engine/xash.wasm",
         filesystem: "./engine/filesystem_stdio.wasm",
@@ -343,23 +353,31 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
     engine.main();
     canvas.focus();
 
-    setTimeout(() => {
-      if (!engine) return;
-      engine.Cmd_ExecuteString(`name "${nick}"`);
-      if (mode === "host") {
-        engine.Cmd_ExecuteString("sv_lan 1");
-        engine.Cmd_ExecuteString("maxplayers 16");
-        engine.Cmd_ExecuteString(`map ${map}`);
-        log(`房主建房指令已发送: map ${map} (等待好友通过 ${targetHostIp}:27015 加入)`);
-      } else if (mode === "join") {
-        engine.Cmd_ExecuteString(`connect ${targetHostIp}:27015`);
-        log(`正在连接房主: connect ${targetHostIp}:27015`);
-      } else {
-        engine.Cmd_ExecuteString("maxplayers 16");
-        engine.Cmd_ExecuteString(`map ${map}`);
-        log(`单人游戏已启动: map ${map}`);
-      }
-    }, 1200);
+    // Wait for engine config execution before issuing map/connect commands
+    const eng = engine;
+    const readyPromise = Promise.race([
+      eng.waitLog("execing config.cfg", undefined, 15000).catch(() => ""),
+      new Promise<string>((r) => setTimeout(() => r(""), 4000)),
+    ]);
+    void readyPromise.then(() => {
+      setTimeout(() => {
+        if (engine !== eng) return;
+        eng.Cmd_ExecuteString(`name "${nick}"`);
+        if (mode === "host") {
+          eng.Cmd_ExecuteString("sv_lan 1");
+          eng.Cmd_ExecuteString("maxplayers 16");
+          eng.Cmd_ExecuteString(`map ${map}`);
+          log(`房主建房指令已发送: map ${map} (等待好友通过 ${targetHostIp}:27015 加入)`);
+        } else if (mode === "join") {
+          eng.Cmd_ExecuteString(`connect ${targetHostIp}:27015`);
+          log(`正在连接房主: connect ${targetHostIp}:27015`);
+        } else {
+          eng.Cmd_ExecuteString("maxplayers 16");
+          eng.Cmd_ExecuteString(`map ${map}`);
+          log(`单人游戏已启动: map ${map}`);
+        }
+      }, 300);
+    });
   } catch (err) {
     loadingOverlay.hidden = true;
     log(`启动失败: ${String(err)}`);
