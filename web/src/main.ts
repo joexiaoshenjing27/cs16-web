@@ -255,6 +255,35 @@ function safeEscape(s: string): string {
   return s.replace(/["\\;\r\n]/g, "").trim() || "Player";
 }
 
+const topbar = document.querySelector(".topbar") as HTMLElement;
+const canvasWrap = document.querySelector(".canvas-wrap") as HTMLElement;
+
+function fitCanvas(): void {
+  if (stage.hidden) return;
+  const rect = canvasWrap.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const srcW = canvas.width || 1280;
+  const srcH = canvas.height || 720;
+  const scale = Math.min(rect.width / srcW, rect.height / srcH);
+  const w = Math.floor(srcW * scale);
+  const h = Math.floor(srcH * scale);
+  canvas.style.width = `${w}px`;
+  canvas.style.height = `${h}px`;
+}
+
+const resizeObserver = new ResizeObserver(() => fitCanvas());
+resizeObserver.observe(canvasWrap);
+window.addEventListener("resize", fitCanvas);
+document.addEventListener("fullscreenchange", fitCanvas);
+
+function toggleFullscreen(): void {
+  if (document.fullscreenElement) {
+    void document.exitFullscreen();
+  } else if (stage.requestFullscreen) {
+    void stage.requestFullscreen();
+  }
+}
+
 async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
   if (!assetSource || isLaunching) return;
   isLaunching = true;
@@ -268,12 +297,14 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
   const relayUrl = inputRelay.value.trim() || DEFAULT_RELAY;
 
   lobby.hidden = true;
+  topbar.hidden = true;
   stage.hidden = false;
   logPanel.hidden = true;
   escMenu.hidden = true;
   escName.value = nick;
   escMapSelect.value = map;
   loadingOverlay.hidden = false;
+  fitCanvas();
   loadingText.textContent = mode === "solo" ? "正在初始化本地引擎..." : "正在连接 Cloudflare 联机房间...";
   stageMode.textContent =
     mode === "host" ? `房主 · ${room} · ${map}` : mode === "join" ? `联机 · ${room}` : `单人 · ${map}`;
@@ -393,8 +424,17 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
 
     fs.chdir(gameRoot);
     loadingOverlay.hidden = true;
+    // Match canvas buffer aspect to the actual viewport cleanly before launching engine
+    const wrapRect = canvasWrap.getBoundingClientRect();
+    if (wrapRect.width >= 320 && wrapRect.height >= 240) {
+      canvas.width = Math.round(wrapRect.width);
+      canvas.height = Math.round(wrapRect.height);
+    }
+    fitCanvas();
     engine.main();
     canvas.focus();
+    setTimeout(fitCanvas, 500);
+    setTimeout(fitCanvas, 1500);
 
     // Wait for engine config execution before issuing map/connect commands
     const eng = engine;
@@ -451,9 +491,13 @@ function quitGame(): void {
   relay = null;
   stage.hidden = true;
   escMenu.hidden = true;
+  topbar.hidden = false;
   lobby.hidden = false;
   logPanel.hidden = false;
   loadingOverlay.hidden = true;
+  if (document.fullscreenElement) {
+    void document.exitFullscreen();
+  }
 }
 
 function setEscMenuOpen(open: boolean): void {
@@ -563,10 +607,7 @@ escLang.addEventListener("change", () => {
 });
 
 btnEscInvite.addEventListener("click", copyInviteLink);
-btnEscFullscreen.addEventListener("click", () => {
-  const wrap = document.querySelector(".canvas-wrap") as HTMLElement | null;
-  if (wrap?.requestFullscreen) void wrap.requestFullscreen();
-});
+btnEscFullscreen.addEventListener("click", toggleFullscreen);
 btnEscLog.addEventListener("click", () => {
   logPanel.hidden = !logPanel.hidden;
   setEscMenuOpen(false);
@@ -633,12 +674,7 @@ btnToggleLog.addEventListener("click", () => {
 btnClearLog.addEventListener("click", () => {
   logOutput.textContent = "";
 });
-btnFullscreen.addEventListener("click", () => {
-  const wrap = document.querySelector(".canvas-wrap") as HTMLElement | null;
-  if (wrap?.requestFullscreen) {
-    void wrap.requestFullscreen();
-  }
-});
+btnFullscreen.addEventListener("click", toggleFullscreen);
 btnQuit.addEventListener("click", quitGame);
 
 consoleForm.addEventListener("submit", (e) => {

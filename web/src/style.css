@@ -439,10 +439,15 @@ select:focus {
 }
 
 .stage {
-  flex: 1;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
   display: flex;
   flex-direction: column;
+  width: 100vw;
+  height: 100vh;
   background: #000;
+  overflow: hidden;
 }
 
 .stage-bar {
@@ -450,10 +455,12 @@ select:focus {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 14px;
-  background: var(--surface);
+  padding: 6px 12px;
+  background: rgba(20, 27, 36, 0.96);
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
 }
 
 .stage-info,
@@ -461,7 +468,8 @@ select:focus {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .console-form {
@@ -470,7 +478,7 @@ select:focus {
 }
 
 .console-form input {
-  width: 260px;
+  width: 240px;
   padding: 5px 8px;
   font-size: 0.78rem;
   font-family: var(--mono);
@@ -482,18 +490,19 @@ select:focus {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  height: 100%;
   background: #000;
-  height: calc(100vh - 118px);
-  min-height: 480px;
   overflow: hidden;
 }
 
 #canvas {
-  width: 100%;
-  height: 100%;
   display: block;
   outline: none;
   cursor: crosshair;
+  /* Size is controlled precisely by JS to keep 1:1 buffer-to-CSS ratio with zero stretching */
+  max-width: 100%;
+  max-height: 100%;
 }
 
 /* Chinese In-Game ESC Menu Overlay */
