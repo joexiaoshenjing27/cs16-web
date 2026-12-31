@@ -11,6 +11,7 @@ import {
   type EmscriptenFS,
 } from "./assets";
 import { CloudflareRelayNet, type RoomSnapshot } from "./relayNet";
+import { applyI18n, getSavedLang, saveLang, t, type Lang } from "./i18n";
 
 const DEFAULT_RELAY = "wss://cs16-relay.joexiaoshenjing.workers.dev/ws";
 
@@ -73,10 +74,26 @@ const escVolVal = $<HTMLElement>("esc-vol-val");
 const escRighthand = $<HTMLInputElement>("esc-righthand");
 const escShowfps = $<HTMLInputElement>("esc-showfps");
 const escDynxhair = $<HTMLInputElement>("esc-dynxhair");
+const selectLang = $<HTMLSelectElement>("select-lang");
+const escLang = $<HTMLSelectElement>("esc-lang");
 const btnEscInvite = $<HTMLButtonElement>("btn-esc-invite");
 const btnEscFullscreen = $<HTMLButtonElement>("btn-esc-fullscreen");
 const btnEscLog = $<HTMLButtonElement>("btn-esc-log");
 const btnEscQuit = $<HTMLButtonElement>("btn-esc-quit");
+
+let currentLang: Lang = getSavedLang();
+
+function setLanguage(lang: Lang, notifyEngine = true): void {
+  currentLang = lang;
+  saveLang(lang);
+  selectLang.value = lang;
+  escLang.value = lang;
+  applyI18n(lang);
+  if (notifyEngine && engine) {
+    engine.Cmd_ExecuteString(`yb_language ${lang === "zh" ? "chs" : "en"}`);
+    log(t(lang, "lang_switched"));
+  }
+}
 
 const logPanel = $<HTMLElement>("log-panel");
 const logOutput = $<HTMLPreElement>("log-output");
@@ -105,7 +122,10 @@ function setProgress(ratio: number, text: string): void {
 function setAssetReady(source: AssetSource, cached: boolean): void {
   assetSource = source;
   const mb = (source.sizeBytes / 1048576).toFixed(1);
-  assetBadge.textContent = `已就绪 (${mb} MB${cached ? " · 缓存" : ""})`;
+  assetBadge.textContent = t(currentLang, "asset_ready_badge", {
+    mb,
+    cached: cached ? t(currentLang, "cached_suffix") : "",
+  });
   assetBadge.className = "pill pill-ok";
   btnHost.disabled = false;
   btnJoin.disabled = false;
@@ -391,7 +411,7 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
         eng.Cmd_ExecuteString("hud_capturemouse 0");
         eng.Cmd_ExecuteString("_vgui_menus 0");
         eng.Cmd_ExecuteString("cl_showfps 1");
-        eng.Cmd_ExecuteString("yb_language chs");
+        eng.Cmd_ExecuteString(`yb_language ${currentLang === "zh" ? "chs" : "en"}`);
         eng.Cmd_ExecuteString(`sensitivity ${escSens.value}`);
         eng.Cmd_ExecuteString(`volume ${escVol.value}`);
         eng.Cmd_ExecuteString(`name "${nick}"`);
@@ -534,6 +554,14 @@ escDynxhair.addEventListener("change", () => {
   engine?.Cmd_ExecuteString(`cl_dynamiccrosshair ${escDynxhair.checked ? 1 : 0}`);
 });
 
+selectLang.addEventListener("change", () => {
+  setLanguage(selectLang.value === "en" ? "en" : "zh");
+});
+
+escLang.addEventListener("change", () => {
+  setLanguage(escLang.value === "en" ? "en" : "zh");
+});
+
 btnEscInvite.addEventListener("click", copyInviteLink);
 btnEscFullscreen.addEventListener("click", () => {
   const wrap = document.querySelector(".canvas-wrap") as HTMLElement | null;
@@ -624,6 +652,7 @@ consoleForm.addEventListener("submit", (e) => {
 
 // Init from URL params & cache
 async function bootstrap(): Promise<void> {
+  setLanguage(currentLang, false);
   const params = new URLSearchParams(window.location.search);
   const urlRoom = params.get("room");
   const urlAssets = params.get("assets");

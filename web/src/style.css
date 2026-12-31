@@ -98,6 +98,17 @@ code {
   flex-wrap: wrap;
 }
 
+.lang-select {
+  width: auto !important;
+  padding: 5px 10px !important;
+  font-size: 0.78rem !important;
+  border-radius: 999px !important;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
