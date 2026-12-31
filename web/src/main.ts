@@ -257,22 +257,49 @@ function safeEscape(s: string): string {
 
 const topbar = document.querySelector(".topbar") as HTMLElement;
 const canvasWrap = document.querySelector(".canvas-wrap") as HTMLElement;
+const stageScale = $<HTMLSelectElement>("stage-scale");
 
 function fitCanvas(): void {
   if (stage.hidden) return;
   const rect = canvasWrap.getBoundingClientRect();
   if (rect.width < 10 || rect.height < 10) return;
+
+  const mode = stageScale.value || "fit";
   const srcW = canvas.width || 1280;
   const srcH = canvas.height || 720;
-  const scale = Math.min(rect.width / srcW, rect.height / srcH);
-  const w = Math.floor(srcW * scale);
-  const h = Math.floor(srcH * scale);
-  canvas.style.width = `${w}px`;
-  canvas.style.height = `${h}px`;
+
+  let maxW = rect.width;
+  let maxH = rect.height;
+  if (mode === "85") {
+    maxW = rect.width * 0.85;
+    maxH = rect.height * 0.85;
+  } else if (mode === "70") {
+    maxW = rect.width * 0.7;
+    maxH = rect.height * 0.7;
+  }
+
+  let w: number;
+  let h: number;
+  if (mode === "4:3") {
+    const scale = Math.min(maxW / 4, maxH / 3);
+    w = Math.floor(4 * scale);
+    h = Math.floor(3 * scale);
+  } else {
+    const scale = Math.min(maxW / srcW, maxH / srcH);
+    w = Math.floor(srcW * scale);
+    h = Math.floor(srcH * scale);
+  }
+
+  canvas.style.setProperty("width", `${w}px`, "important");
+  canvas.style.setProperty("height", `${h}px`, "important");
 }
 
 const resizeObserver = new ResizeObserver(() => fitCanvas());
 resizeObserver.observe(canvasWrap);
+// Re-apply CSS fit whenever Emscripten/SDL mutates canvas width/height attributes
+const canvasAttrObserver = new MutationObserver(() => fitCanvas());
+canvasAttrObserver.observe(canvas, { attributes: true, attributeFilter: ["width", "height"] });
+stageScale.addEventListener("change", fitCanvas);
 window.addEventListener("resize", fitCanvas);
 document.addEventListener("fullscreenchange", fitCanvas);
 
