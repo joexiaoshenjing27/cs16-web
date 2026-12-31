@@ -694,3 +694,213 @@ select:focus {
 @media (max-width: 860px) {
   .play-layout, .settings-grid, .esc-grid { grid-template-columns: 1fr; }
 }
+
+/* CS2 In-Game Crosshair Overlay */
+.cs2-crosshair-overlay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 25;
+  overflow: visible;
+}
+
+/* ESC Menu Tabs */
+.esc-tabs {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.esc-tab {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.esc-tab.active {
+  background: var(--gold);
+  color: #111;
+}
+
+/* CS2 Crosshair Editor */
+.xh-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.xh-preview-box {
+  position: relative;
+  height: 148px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.xh-preview-box.bg-dust {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(235, 200, 145, 0.55), transparent 60%),
+    linear-gradient(180deg, #9db4c4 0%, #c8b28e 48%, #8f7450 100%);
+}
+.xh-preview-box.bg-dark {
+  background:
+    radial-gradient(circle at 50% 50%, #262e3a 0%, #0e1319 100%);
+}
+.xh-preview-box.bg-sky {
+  background:
+    linear-gradient(180deg, #4b82b8 0%, #9ec8e8 65%, #d6e6f2 100%);
+}
+
+.xh-bg-switch {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.xh-bg-btn {
+  background: rgba(0, 0, 0, 0.5);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.xh-bg-btn.active {
+  background: var(--gold);
+  color: #111;
+  border-color: var(--gold);
+  font-weight: 700;
+}
+
+.xh-preview-tag {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  font-size: 0.7rem;
+  font-family: var(--mono);
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.48);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.xh-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.xh-mode-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+
+.xh-mode-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.xh-mode-opt input { accent-color: var(--gold); }
+
+.xh-toggles {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+.xh-toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.xh-toggles input { accent-color: var(--gold); }
+
+.xh-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px 14px;
+  margin-top: 8px;
+}
+
+.xh-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+}
+.xh-slider span {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+}
+.xh-slider em { font-style: normal; }
+.xh-slider b { color: var(--text); font-family: var(--mono); }
+
+.xh-color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.xh-swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.xh-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  padding: 0;
+}
+.xh-swatch.active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.xh-color-picker {
+  width: 34px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.xh-io-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.xh-code-input {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 0.75rem !important;
+}

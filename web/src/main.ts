@@ -12,6 +12,15 @@ import {
 } from "./assets";
 import { CloudflareRelayNet, type RoomSnapshot } from "./relayNet";
 import { applyI18n, getSavedLang, saveLang, t, type Lang } from "./i18n";
+import {
+  buildCrosshairCommands,
+  loadCrosshairConfig,
+  mountCrosshairEditor,
+  renderCrosshairSvg,
+  saveCrosshairConfig,
+  type CrosshairConfig,
+  type CrosshairEditorHandle,
+} from "./crosshair";
 
 const DEFAULT_RELAY = "wss://cs16-relay.joexiaoshenjing.workers.dev/ws";
 
@@ -48,6 +57,8 @@ const roomConfigGroup = $<HTMLDivElement>("room-config-group");
 const botConfigGroup = $<HTMLDivElement>("bot-config-group");
 const selectBotCount = $<HTMLSelectElement>("select-bot-count");
 const selectBotDiff = $<HTMLSelectElement>("select-bot-diff");
+const selectBuytime = $<HTMLSelectElement>("select-buytime");
+const selectFreezetime = $<HTMLSelectElement>("select-freezetime");
 const btnCopyInvite = $<HTMLButtonElement>("btn-copy-invite");
 const btnGo = $<HTMLButtonElement>("btn-go");
 const btnGoText = $<HTMLSpanElement>("btn-go-text");
@@ -68,9 +79,10 @@ const selectRenderer = $<HTMLSelectElement>("select-renderer");
 const optScale = $<HTMLSelectElement>("opt-scale");
 const optRighthand = $<HTMLInputElement>("opt-righthand");
 const optShowfps = $<HTMLInputElement>("opt-showfps");
-const optDynxhair = $<HTMLInputElement>("opt-dynxhair");
+const lobbyCrosshairRoot = $<HTMLDivElement>("lobby-crosshair-root");
 
 // Stage & ESC menu
+const cs2CrosshairOverlay = document.getElementById("cs2-crosshair-overlay") as unknown as SVGSVGElement;
 const btnOpenMenu = $<HTMLButtonElement>("btn-open-menu");
 const stageMode = $<HTMLSpanElement>("stage-mode");
 const stageIp = $<HTMLSpanElement>("stage-ip");
@@ -98,7 +110,10 @@ const escVolVal = $<HTMLElement>("esc-vol-val");
 const escFastswitch = $<HTMLInputElement>("esc-fastswitch");
 const escRighthand = $<HTMLInputElement>("esc-righthand");
 const escShowfps = $<HTMLInputElement>("esc-showfps");
-const escDynxhair = $<HTMLInputElement>("esc-dynxhair");
+const escBuytime = $<HTMLSelectElement>("esc-buytime");
+const escPaneMain = $<HTMLDivElement>("esc-pane-main");
+const escPaneCrosshair = $<HTMLDivElement>("esc-pane-crosshair");
+const escCrosshairRoot = $<HTMLDivElement>("esc-crosshair-root");
 const btnEscInvite = $<HTMLButtonElement>("btn-esc-invite");
 const btnEscFullscreen = $<HTMLButtonElement>("btn-esc-fullscreen");
 const btnEscLog = $<HTMLButtonElement>("btn-esc-log");
@@ -115,6 +130,9 @@ type PlayMode = "solo" | "host" | "join";
 let currentLang: Lang = getSavedLang();
 let currentMode: PlayMode = "solo";
 let selectedMap = "de_dust2";
+let crosshairCfg: CrosshairConfig = loadCrosshairConfig();
+let lobbyXhEditor: CrosshairEditorHandle | null = null;
+let escXhEditor: CrosshairEditorHandle | null = null;
 let assetSource: AssetSource | null = null;
 let engine: Xash3D | null = null;
 let relay: CloudflareRelayNet | null = null;
@@ -137,6 +155,35 @@ function setProgress(ratio: number, text: string): void {
   progressText.textContent = text;
 }
 
+function updateCrosshairOverlayVisibility(): void {
+  const show =
+    crosshairCfg.mode === "cs2" &&
+    !stage.hidden &&
+    escMenu.hidden &&
+    loadingOverlay.hidden;
+  cs2CrosshairOverlay.toggleAttribute("hidden", !show);
+  if (show) {
+    renderCrosshairSvg(cs2CrosshairOverlay, crosshairCfg);
+  }
+}
+
+function applyCrosshairToEngine(eng: Xash3D | null): void {
+  if (eng) {
+    for (const cmd of buildCrosshairCommands(crosshairCfg)) {
+      eng.Cmd_ExecuteString(cmd);
+    }
+  }
+  updateCrosshairOverlayVisibility();
+}
+
+function onCrosshairChange(next: CrosshairConfig): void {
+  crosshairCfg = { ...next };
+  saveCrosshairConfig(crosshairCfg);
+  lobbyXhEditor?.sync(crosshairCfg, currentLang);
+  escXhEditor?.sync(crosshairCfg, currentLang);
+  applyCrosshairToEngine(engine);
+}
+
 function setLanguage(lang: Lang): void {
   currentLang = lang;
   saveLang(lang);
@@ -144,6 +191,8 @@ function setLanguage(lang: Lang): void {
   escLang.value = lang;
   applyI18n(lang);
   updateModeUI();
+  lobbyXhEditor?.sync(crosshairCfg, lang);
+  escXhEditor?.sync(crosshairCfg, lang);
   if (assetSource) {
     const mb = (assetSource.sizeBytes / 1048576).toFixed(1);
     assetBadge.textContent = t(currentLang, "asset_ready_badge", { mb });
@@ -383,7 +432,7 @@ function buildModernUserConfig(nick: string): string {
     `volume "${optVol.value}"`,
     `cl_righthand "${optRighthand.checked ? 1 : 0}"`,
     `cl_showfps "${optShowfps.checked ? 1 : 0}"`,
-    `cl_dynamiccrosshair "${optDynxhair.checked ? 1 : 0}"`,
+    ...buildCrosshairCommands(crosshairCfg),
     `fps_max "144"`,
     `rate "100000"`,
     `cl_updaterate "102"`,
@@ -415,7 +464,7 @@ function applyLiveEngineSettings(eng: Xash3D, nick: string): void {
   eng.Cmd_ExecuteString(`volume ${optVol.value}`);
   eng.Cmd_ExecuteString(`cl_righthand ${optRighthand.checked ? 1 : 0}`);
   eng.Cmd_ExecuteString(`cl_showfps ${optShowfps.checked ? 1 : 0}`);
-  eng.Cmd_ExecuteString(`cl_dynamiccrosshair ${optDynxhair.checked ? 1 : 0}`);
+  applyCrosshairToEngine(eng);
   eng.Cmd_ExecuteString("fps_max 144");
   eng.Cmd_ExecuteString(`name "${nick}"`);
 }
@@ -433,6 +482,8 @@ async function startGame(mode: PlayMode): Promise<void> {
   const relayUrl = inputRelay.value.trim() || DEFAULT_RELAY;
   const botCount = Number(selectBotCount.value || 0);
   const botDiff = Number(selectBotDiff.value || 1);
+  const buyTime = selectBuytime.value || "3";
+  const freezeTime = selectFreezetime.value || "3";
 
   // Sync in-game controls from pre-game settings
   escName.value = nick;
@@ -444,7 +495,7 @@ async function startGame(mode: PlayMode): Promise<void> {
   escFastswitch.checked = optFastswitch.checked;
   escRighthand.checked = optRighthand.checked;
   escShowfps.checked = optShowfps.checked;
-  escDynxhair.checked = optDynxhair.checked;
+  escBuytime.value = buyTime;
   stageScale.value = optScale.value;
 
   lobby.hidden = true;
@@ -580,8 +631,23 @@ async function startGame(mode: PlayMode): Promise<void> {
     fs.writeFile(`${gameRoot}/cstrike/userconfig.cfg`, cfgBytes);
     fs.writeFile(`${gameRoot}/cstrike/userconfig.d/userconfig.cfg`, cfgBytes);
 
+    // Write match rules (mp_buytime / mp_freezetime) into listenserver.cfg so map changes preserve them
+    const listenCfg = new TextEncoder().encode(
+      [
+        "sv_aim 0",
+        "pausable 0",
+        "sv_maxspeed 320",
+        "sv_cheats 0",
+        `mp_buytime ${buyTime}`,
+        `mp_freezetime ${freezeTime}`,
+        "",
+      ].join("\n"),
+    );
+    fs.writeFile(`${gameRoot}/cstrike/listenserver.cfg`, listenCfg);
+
     fs.chdir(gameRoot);
     loadingOverlay.hidden = true;
+    updateCrosshairOverlayVisibility();
     const wrapRect = canvasWrap.getBoundingClientRect();
     if (wrapRect.width >= 320 && wrapRect.height >= 240) {
       canvas.width = Math.round(wrapRect.width);
@@ -605,25 +671,34 @@ async function startGame(mode: PlayMode): Promise<void> {
         if (mode === "host") {
           eng.Cmd_ExecuteString("sv_lan 1");
           eng.Cmd_ExecuteString("maxplayers 16");
+          eng.Cmd_ExecuteString(`mp_buytime ${buyTime}`);
+          eng.Cmd_ExecuteString(`mp_freezetime ${freezeTime}`);
           eng.Cmd_ExecuteString(`map ${map}`);
-          log(`房主建房指令已发送: map ${map} (等待好友通过 ${targetHostIp}:27015 加入)`);
+          log(`房主建房指令已发送: map ${map} (购买时间 ${buyTime} 分钟, 冻结 ${freezeTime} 秒)`);
         } else if (mode === "join") {
           eng.Cmd_ExecuteString(`connect ${targetHostIp}:27015`);
           log(`正在连接房主: connect ${targetHostIp}:27015`);
         } else {
           eng.Cmd_ExecuteString("maxplayers 16");
+          eng.Cmd_ExecuteString(`mp_buytime ${buyTime}`);
+          eng.Cmd_ExecuteString(`mp_freezetime ${freezeTime}`);
           eng.Cmd_ExecuteString(`map ${map}`);
-          log(`练习模式已启动: map ${map}`);
+          log(`练习模式已启动: map ${map} (购买时间 ${buyTime} 分钟, 冻结 ${freezeTime} 秒)`);
         }
-        // Populate Bots cleanly after map loads (solo or host)
-        if (mode !== "join" && botCount > 0) {
-          setTimeout(() => {
-            if (engine !== eng) return;
-            eng.Cmd_ExecuteString(`bot_difficulty ${botDiff}`);
-            eng.Cmd_ExecuteString(`bot_quota ${botCount}`);
-            log(`已自动添加 ${botCount} 个 Bot (难度 ${botDiff})`);
-          }, 2200);
-        }
+        // Populate Bots & re-apply buytime/crosshair after map loads
+        setTimeout(() => {
+          if (engine !== eng) return;
+          applyCrosshairToEngine(eng);
+          if (mode !== "join") {
+            eng.Cmd_ExecuteString(`mp_buytime ${buyTime}`);
+            eng.Cmd_ExecuteString(`mp_freezetime ${freezeTime}`);
+            if (botCount > 0) {
+              eng.Cmd_ExecuteString(`bot_difficulty ${botDiff}`);
+              eng.Cmd_ExecuteString(`bot_quota ${botCount}`);
+              log(`已自动添加 ${botCount} 个 Bot (难度 ${botDiff})`);
+            }
+          }
+        }, 2200);
       }, 300);
     });
   } catch (err) {
@@ -673,6 +748,7 @@ function setEscMenuOpen(open: boolean): void {
   } else {
     canvas.focus();
   }
+  updateCrosshairOverlayVisibility();
 }
 
 function toggleEscMenu(): void {
@@ -878,9 +954,30 @@ escShowfps.addEventListener("change", () => {
   optShowfps.checked = escShowfps.checked;
   engine?.Cmd_ExecuteString(`cl_showfps ${escShowfps.checked ? 1 : 0}`);
 });
-escDynxhair.addEventListener("change", () => {
-  optDynxhair.checked = escDynxhair.checked;
-  engine?.Cmd_ExecuteString(`cl_dynamiccrosshair ${escDynxhair.checked ? 1 : 0}`);
+escBuytime.addEventListener("change", () => {
+  selectBuytime.value = escBuytime.value;
+  localStorage.setItem("cs16_buytime", escBuytime.value);
+  engine?.Cmd_ExecuteString(`mp_buytime ${escBuytime.value}`);
+  log(`> mp_buytime ${escBuytime.value}`);
+});
+selectBuytime.addEventListener("change", () => {
+  escBuytime.value = selectBuytime.value;
+  localStorage.setItem("cs16_buytime", selectBuytime.value);
+});
+selectFreezetime.addEventListener("change", () => {
+  localStorage.setItem("cs16_freezetime", selectFreezetime.value);
+});
+
+// ESC Menu Sub-Tabs (Match vs CS2 Crosshair)
+document.querySelectorAll<HTMLButtonElement>(".esc-tab").forEach((tabBtn) => {
+  tabBtn.addEventListener("click", () => {
+    const tName = tabBtn.dataset.escTab;
+    document.querySelectorAll<HTMLButtonElement>(".esc-tab").forEach((b) =>
+      b.classList.toggle("active", b === tabBtn),
+    );
+    escPaneMain.hidden = tName !== "main";
+    escPaneCrosshair.hidden = tName !== "crosshair";
+  });
 });
 
 selectLang.addEventListener("change", () => setLanguage(selectLang.value === "en" ? "en" : "zh"));
@@ -914,6 +1011,9 @@ consoleForm.addEventListener("submit", (e) => {
 });
 
 async function bootstrap(): Promise<void> {
+  lobbyXhEditor = mountCrosshairEditor(lobbyCrosshairRoot, crosshairCfg, currentLang, onCrosshairChange);
+  escXhEditor = mountCrosshairEditor(escCrosshairRoot, crosshairCfg, currentLang, onCrosshairChange);
+  renderCrosshairSvg(cs2CrosshairOverlay, crosshairCfg);
   setLanguage(currentLang);
 
   // Restore saved preferences
@@ -931,6 +1031,15 @@ async function bootstrap(): Promise<void> {
   if (savedScale) {
     optScale.value = savedScale;
     stageScale.value = savedScale;
+  }
+  const savedBuytime = localStorage.getItem("cs16_buytime");
+  if (savedBuytime) {
+    selectBuytime.value = savedBuytime;
+    escBuytime.value = savedBuytime;
+  }
+  const savedFreezetime = localStorage.getItem("cs16_freezetime");
+  if (savedFreezetime) {
+    selectFreezetime.value = savedFreezetime;
   }
 
   const params = new URLSearchParams(window.location.search);
