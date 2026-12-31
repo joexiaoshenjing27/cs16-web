@@ -135,13 +135,14 @@
     <section id="stage" class="stage" hidden>
       <div class="stage-bar">
         <div class="stage-info">
+          <button id="btn-open-menu" class="btn btn-primary btn-xs">☰ 菜单 (ESC)</button>
           <span id="stage-mode" class="pill pill-accent">游戏中</span>
           <span id="stage-ip" class="pill pill-muted">10.0.0.1</span>
           <span id="stage-ping" class="pill pill-muted">-- ms</span>
         </div>
         <div class="stage-controls">
           <form id="console-form" class="console-form">
-            <input id="console-input" type="text" placeholder="控制台指令，例如: changelevel de_inferno / bot_add" />
+            <input id="console-input" type="text" placeholder="控制台指令，如: changelevel de_inferno" />
             <button type="submit" class="btn btn-secondary btn-xs">执行</button>
           </form>
           <button id="btn-stage-invite" class="btn btn-ghost btn-xs">复制邀请</button>
@@ -152,6 +153,92 @@
       </div>
       <div class="canvas-wrap">
         <canvas id="canvas" width="1280" height="720" tabindex="0"></canvas>
+
+        <!-- Chinese In-Game ESC Menu Overlay -->
+        <div id="esc-menu" class="esc-overlay" hidden>
+          <div class="esc-card">
+            <div class="esc-head">
+              <div>
+                <h3>CS 1.6 游戏菜单</h3>
+                <p class="esc-sub">按 <code>ESC</code> 返回游戏 · 点击画面锁定视角</p>
+              </div>
+              <button id="btn-esc-resume" class="btn btn-primary btn-sm">继续游戏</button>
+            </div>
+
+            <div class="esc-grid">
+              <div class="esc-col">
+                <div class="esc-section-title">快捷操作</div>
+                <div class="esc-btn-grid">
+                  <button class="btn btn-secondary btn-sm" data-cmd="jointeam 1">加入匪徒 (T)</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="jointeam 2">加入警察 (CT)</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="jointeam 5">自动选队</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="jointeam 6">观战模式</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="buy">购买武器 (B)</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="chooseteam">重新选队 (M)</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="toggleconsole">原生控制台 (~)</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="menu_options">原生设置菜单</button>
+                </div>
+
+                <div class="esc-section-title" style="margin-top:10px;">机器人 (Bot)</div>
+                <div class="esc-btn-grid">
+                  <button class="btn btn-secondary btn-sm" data-cmd="yb add">添加 Bot</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="yb add 1">添加匪徒 Bot</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="yb add 2">添加警察 Bot</button>
+                  <button class="btn btn-secondary btn-sm" data-cmd="yb kickall">清空所有 Bot</button>
+                </div>
+
+                <div class="esc-section-title" style="margin-top:10px;">切换地图</div>
+                <div class="row-gap">
+                  <select id="esc-map-select">
+                    <option value="de_dust2">de_dust2 (炙热沙城2)</option>
+                    <option value="de_inferno">de_inferno (炼狱小镇)</option>
+                    <option value="de_nuke">de_nuke (核子危机)</option>
+                    <option value="de_aztec">de_aztec (阿兹特克)</option>
+                    <option value="de_train">de_train (列车停放站)</option>
+                    <option value="cs_italy">cs_italy (意大利小镇)</option>
+                    <option value="cs_assault">cs_assault (仓库突击)</option>
+                    <option value="cs_office">cs_office (办公室)</option>
+                    <option value="de_cbble">de_cbble (古堡激战)</option>
+                    <option value="de_dust">de_dust (炙热沙城)</option>
+                  </select>
+                  <button id="btn-esc-map" class="btn btn-accent btn-sm">切换</button>
+                </div>
+              </div>
+
+              <div class="esc-col">
+                <div class="esc-section-title">游戏设置（实时生效）</div>
+                <label class="esc-field">
+                  <span>玩家昵称</span>
+                  <div class="row-gap">
+                    <input id="esc-name" type="text" maxlength="24" />
+                    <button id="btn-esc-name" class="btn btn-secondary btn-sm">改名</button>
+                  </div>
+                </label>
+                <label class="esc-field">
+                  <span>鼠标灵敏度: <strong id="esc-sens-val">3.0</strong></span>
+                  <input id="esc-sens" type="range" min="0.5" max="10" step="0.1" value="3" />
+                </label>
+                <label class="esc-field">
+                  <span>游戏音量: <strong id="esc-vol-val">0.8</strong></span>
+                  <input id="esc-vol" type="range" min="0" max="1" step="0.05" value="0.8" />
+                </label>
+                <div class="esc-toggles">
+                  <label><input id="esc-righthand" type="checkbox" checked /> 右手持枪</label>
+                  <label><input id="esc-showfps" type="checkbox" checked /> 显示 FPS</label>
+                  <label><input id="esc-dynxhair" type="checkbox" /> 动态准星</label>
+                </div>
+                <div class="esc-section-title" style="margin-top:8px;">联机与窗口</div>
+                <div class="esc-btn-grid">
+                  <button id="btn-esc-invite" class="btn btn-accent btn-sm">复制邀请链接</button>
+                  <button id="btn-esc-fullscreen" class="btn btn-secondary btn-sm">全屏游戏</button>
+                  <button id="btn-esc-log" class="btn btn-ghost btn-sm">查看引擎日志</button>
+                  <button id="btn-esc-quit" class="btn btn-danger btn-sm">返回大厅</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div id="loading-overlay" class="loading-overlay" hidden>
           <div class="spinner"></div>
           <div id="loading-text">正在启动 Xash3D 引擎...</div>

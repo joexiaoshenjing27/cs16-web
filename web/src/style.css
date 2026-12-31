@@ -294,6 +294,8 @@ select:focus {
   padding: 10px 14px;
   font-size: 0.88rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, opacity 0.15s;
 }
@@ -470,17 +472,123 @@ select:focus {
   align-items: center;
   justify-content: center;
   background: #000;
-  min-height: 520px;
+  height: calc(100vh - 118px);
+  min-height: 480px;
+  overflow: hidden;
 }
 
 #canvas {
   width: 100%;
   height: 100%;
-  max-height: calc(100vh - 140px);
-  object-fit: contain;
   display: block;
   outline: none;
   cursor: crosshair;
+}
+
+/* Chinese In-Game ESC Menu Overlay */
+.esc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 12, 18, 0.76);
+  backdrop-filter: blur(8px);
+}
+
+.esc-card {
+  width: 100%;
+  max-width: 780px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: rgba(20, 27, 36, 0.97);
+  border: 1px solid #334155;
+  border-radius: 14px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.esc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.esc-head h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+
+.esc-sub {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.esc-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 20px;
+}
+
+.esc-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.esc-section-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.esc-btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.esc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.esc-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.esc-toggles {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  font-size: 0.82rem;
+}
+
+.esc-toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .esc-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .loading-overlay {

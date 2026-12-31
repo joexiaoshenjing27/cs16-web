@@ -58,6 +58,25 @@ const btnStageInvite = $<HTMLButtonElement>("btn-stage-invite");
 const btnToggleLog = $<HTMLButtonElement>("btn-toggle-log");
 const btnFullscreen = $<HTMLButtonElement>("btn-fullscreen");
 const btnQuit = $<HTMLButtonElement>("btn-quit");
+const btnOpenMenu = $<HTMLButtonElement>("btn-open-menu");
+
+const escMenu = $<HTMLDivElement>("esc-menu");
+const btnEscResume = $<HTMLButtonElement>("btn-esc-resume");
+const escMapSelect = $<HTMLSelectElement>("esc-map-select");
+const btnEscMap = $<HTMLButtonElement>("btn-esc-map");
+const escName = $<HTMLInputElement>("esc-name");
+const btnEscName = $<HTMLButtonElement>("btn-esc-name");
+const escSens = $<HTMLInputElement>("esc-sens");
+const escSensVal = $<HTMLElement>("esc-sens-val");
+const escVol = $<HTMLInputElement>("esc-vol");
+const escVolVal = $<HTMLElement>("esc-vol-val");
+const escRighthand = $<HTMLInputElement>("esc-righthand");
+const escShowfps = $<HTMLInputElement>("esc-showfps");
+const escDynxhair = $<HTMLInputElement>("esc-dynxhair");
+const btnEscInvite = $<HTMLButtonElement>("btn-esc-invite");
+const btnEscFullscreen = $<HTMLButtonElement>("btn-esc-fullscreen");
+const btnEscLog = $<HTMLButtonElement>("btn-esc-log");
+const btnEscQuit = $<HTMLButtonElement>("btn-esc-quit");
 
 const logPanel = $<HTMLElement>("log-panel");
 const logOutput = $<HTMLPreElement>("log-output");
@@ -230,6 +249,10 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
 
   lobby.hidden = true;
   stage.hidden = false;
+  logPanel.hidden = true;
+  escMenu.hidden = true;
+  escName.value = nick;
+  escMapSelect.value = map;
   loadingOverlay.hidden = false;
   loadingText.textContent = mode === "solo" ? "正在初始化本地引擎..." : "正在连接 Cloudflare 联机房间...";
   stageMode.textContent =
@@ -362,6 +385,15 @@ async function startGame(mode: "host" | "join" | "solo"): Promise<void> {
     void readyPromise.then(() => {
       setTimeout(() => {
         if (engine !== eng) return;
+        // Browser-safe mouse & Chinese YaPB bot defaults
+        eng.Cmd_ExecuteString("m_rawinput 0");
+        eng.Cmd_ExecuteString("cl_mousegrab 0");
+        eng.Cmd_ExecuteString("hud_capturemouse 0");
+        eng.Cmd_ExecuteString("_vgui_menus 0");
+        eng.Cmd_ExecuteString("cl_showfps 1");
+        eng.Cmd_ExecuteString("yb_language chs");
+        eng.Cmd_ExecuteString(`sensitivity ${escSens.value}`);
+        eng.Cmd_ExecuteString(`volume ${escVol.value}`);
         eng.Cmd_ExecuteString(`name "${nick}"`);
         if (mode === "host") {
           eng.Cmd_ExecuteString("sv_lan 1");
@@ -398,9 +430,120 @@ function quitGame(): void {
   relay?.disconnect();
   relay = null;
   stage.hidden = true;
+  escMenu.hidden = true;
   lobby.hidden = false;
+  logPanel.hidden = false;
   loadingOverlay.hidden = true;
 }
+
+function setEscMenuOpen(open: boolean): void {
+  if (stage.hidden) return;
+  escMenu.hidden = !open;
+  if (open) {
+    try {
+      document.exitPointerLock?.();
+    } catch {
+      // ignore
+    }
+    (document.activeElement as HTMLElement | null)?.blur?.();
+  } else {
+    canvas.focus();
+  }
+}
+
+function toggleEscMenu(): void {
+  setEscMenuOpen(escMenu.hidden);
+}
+
+// Intercept ESC cleanly so pointer lock exits and our clickable Chinese menu opens
+window.addEventListener(
+  "keydown",
+  (e) => {
+    if (e.key === "Escape" && !stage.hidden && loadingOverlay.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleEscMenu();
+    }
+  },
+  true,
+);
+
+canvas.addEventListener("mousedown", () => {
+  if (escMenu.hidden) {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    canvas.focus();
+  }
+});
+
+btnOpenMenu.addEventListener("click", toggleEscMenu);
+btnEscResume.addEventListener("click", () => setEscMenuOpen(false));
+escMenu.addEventListener("click", (e) => {
+  if (e.target === escMenu) setEscMenuOpen(false);
+});
+
+escMenu.querySelectorAll<HTMLButtonElement>("[data-cmd]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const cmd = btn.dataset.cmd;
+    if (!cmd || !engine) return;
+    engine.Cmd_ExecuteString(cmd);
+    log(`> ${cmd}`);
+    // Keep menu open for adding multiple bots so user can click repeatedly
+    if (!cmd.startsWith("yb ")) {
+      setEscMenuOpen(false);
+    }
+  });
+});
+
+btnEscMap.addEventListener("click", () => {
+  if (!engine) return;
+  const m = escMapSelect.value;
+  engine.Cmd_ExecuteString(`changelevel ${m}`);
+  relay?.setMap(m);
+  log(`> changelevel ${m}`);
+  setEscMenuOpen(false);
+});
+
+btnEscName.addEventListener("click", () => {
+  if (!engine) return;
+  const nick = safeEscape(escName.value);
+  inputName.value = nick;
+  localStorage.setItem("cs16_name", nick);
+  engine.Cmd_ExecuteString(`name "${nick}"`);
+  log(`> name "${nick}"`);
+});
+
+escSens.addEventListener("input", () => {
+  escSensVal.textContent = Number(escSens.value).toFixed(1);
+  engine?.Cmd_ExecuteString(`sensitivity ${escSens.value}`);
+});
+
+escVol.addEventListener("input", () => {
+  escVolVal.textContent = Number(escVol.value).toFixed(2);
+  engine?.Cmd_ExecuteString(`volume ${escVol.value}`);
+});
+
+escRighthand.addEventListener("change", () => {
+  engine?.Cmd_ExecuteString(`cl_righthand ${escRighthand.checked ? 1 : 0}`);
+});
+
+escShowfps.addEventListener("change", () => {
+  engine?.Cmd_ExecuteString(`cl_showfps ${escShowfps.checked ? 1 : 0}`);
+});
+
+escDynxhair.addEventListener("change", () => {
+  engine?.Cmd_ExecuteString(`cl_dynamiccrosshair ${escDynxhair.checked ? 1 : 0}`);
+});
+
+btnEscInvite.addEventListener("click", copyInviteLink);
+btnEscFullscreen.addEventListener("click", () => {
+  const wrap = document.querySelector(".canvas-wrap") as HTMLElement | null;
+  if (wrap?.requestFullscreen) void wrap.requestFullscreen();
+});
+btnEscLog.addEventListener("click", () => {
+  logPanel.hidden = !logPanel.hidden;
+  setEscMenuOpen(false);
+});
+btnEscQuit.addEventListener("click", quitGame);
 
 // Wire events
 dropZone.addEventListener("dragover", (e) => {
